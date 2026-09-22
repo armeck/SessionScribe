@@ -27,3 +27,14 @@ if (diagnosisPicker) {
   });
 }
 
+const themeChoice = document.getElementById("theme-choice");
+if (themeChoice) {
+  const savedTheme = localStorage.getItem("sessionscribe-theme") || "auto";
+  themeChoice.value = savedTheme;
+  themeChoice.addEventListener("change", () => {
+    const choice = themeChoice.value;
+    localStorage.setItem("sessionscribe-theme", choice);
+    if (choice === "auto") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = choice;
+  });
+}

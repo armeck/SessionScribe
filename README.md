@@ -8,6 +8,8 @@ SessionScribe is a private, self-hosted SOAP progress-note composer for a single
 
 - Single authenticated clinician account
 - Minimal reusable client profiles
+- Automatically generated, non-sequential chart IDs
+- Pronoun selection for consistent narrative language
 - SOAP note editor with configurable snippets
 - Curated common ICD-10-CM behavioral-health codes plus manual entry
 - Audit-supporting time, modality, service, progress, risk, and signature fields
@@ -16,6 +18,8 @@ SessionScribe is a private, self-hosted SOAP progress-note composer for a single
 - Application-layer encryption for client and clinical-note fields
 - 15-minute idle session expiration
 - No analytics, advertising, cloud integrations, external fonts, or CDN assets
+- Light, dark, and automatic color schemes
+- Self-hosted Hyperreadable ALT font files licensed under the SIL Open Font License 1.1
 - Docker deployment on a private home/practice network
 
 ## Secure deployment assumptions

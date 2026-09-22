@@ -23,7 +23,7 @@ class ClientForm(forms.ModelForm):
 
     class Meta:
         model = Client
-        fields = ["client_code", "preferred_name", "pronouns", "diagnosis_code", "diagnosis_description", "active"]
+        fields = ["preferred_name", "pronouns", "diagnosis_code", "diagnosis_description", "active"]
 
 class ProgressNoteForm(forms.ModelForm):
     class Meta:
@@ -56,4 +56,3 @@ class SnippetForm(forms.ModelForm):
     class Meta:
         model = Snippet
         fields = ["section", "label", "content", "active", "sort_order"]
-

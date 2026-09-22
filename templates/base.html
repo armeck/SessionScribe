@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>{% block title %}SessionScribe{% endblock %}</title>
+  <script src="{% static 'js/theme-init.js' %}"></script>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
 <body>
@@ -16,6 +17,7 @@
         <a href="{% url 'dashboard' %}">Home</a>
         <a href="{% url 'client_list' %}">Clients</a>
         <a href="{% url 'snippet_list' %}">Snippets</a>
+        <label class="theme-control" for="theme-choice"><span>Theme</span><select id="theme-choice" aria-label="Color scheme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button">Lock</button></form>
       </nav>
     {% endif %}
@@ -27,4 +29,3 @@
   <script src="{% static 'js/app.js' %}" defer></script>
 </body>
 </html>
-

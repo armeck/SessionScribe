@@ -1,5 +1,11 @@
+import secrets
 from django.db import models
 from .crypto import decrypt, encrypt
+
+
+def generate_client_code():
+    """Return a non-sequential, low-collision chart identifier."""
+    return f"SS-{secrets.token_hex(4).upper()}"
 
 class EncryptedTextField(models.TextField):
     description = "Application-encrypted text"
@@ -14,9 +20,25 @@ class EncryptedTextField(models.TextField):
         return encrypt(value)
 
 class Client(models.Model):
-    client_code = models.CharField(max_length=40, unique=True, help_text="Use a non-identifying chart ID when possible.")
+    PRONOUN_CHOICES = [
+        ("", "Select pronouns"),
+        ("she/her", "She / her"),
+        ("he/him", "He / him"),
+        ("they/them", "They / them"),
+        ("use-name", "Use name only"),
+        ("other", "Other / ask client"),
+        ("not-provided", "Not provided"),
+    ]
+
+    client_code = models.CharField(
+        max_length=40,
+        unique=True,
+        editable=False,
+        default=generate_client_code,
+        help_text="Automatically generated non-identifying chart ID.",
+    )
     preferred_name = EncryptedTextField(blank=True)
-    pronouns = EncryptedTextField(blank=True)
+    pronouns = EncryptedTextField(blank=True, choices=PRONOUN_CHOICES)
     diagnosis_code = EncryptedTextField(blank=True)
     diagnosis_description = EncryptedTextField(blank=True)
     active = models.BooleanField(default=True)
@@ -83,4 +105,3 @@ class ProgressNote(models.Model):
         if end < start:
             end += timedelta(days=1)
         return int((end - start).total_seconds() // 60)
-

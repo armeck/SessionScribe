@@ -12,7 +12,7 @@ class SessionScribeTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user("clinician", password="a-secure-test-password")
         self.client.force_login(self.user)
-        self.person = Client.objects.create(client_code="C-100", preferred_name="Jordan", diagnosis_code="F41.1")
+        self.person = Client.objects.create(preferred_name="Jordan", pronouns="they/them", diagnosis_code="F41.1")
 
     def make_note(self):
         return ProgressNote.objects.create(
@@ -36,6 +36,16 @@ class SessionScribeTests(TestCase):
     def test_note_duration(self):
         self.assertEqual(self.make_note().duration_minutes, 53)
 
+    def test_client_codes_are_generated_and_unique(self):
+        second = Client.objects.create(preferred_name="Casey")
+        self.assertRegex(self.person.client_code, r"^SS-[A-F0-9]{8}$")
+        self.assertNotEqual(self.person.client_code, second.client_code)
+
+    def test_client_form_does_not_accept_chart_id(self):
+        from .forms import ClientForm
+        self.assertNotIn("client_code", ClientForm().fields)
+        self.assertEqual(ClientForm().fields["pronouns"].widget.__class__.__name__, "Select")
+
     def test_deletion_requires_print_confirmation_and_exact_word(self):
         note = self.make_note()
         response = self.client.post(reverse("print_confirmed", args=[note.pk]))
@@ -45,4 +55,3 @@ class SessionScribeTests(TestCase):
         self.assertTrue(ProgressNote.objects.filter(pk=note.pk).exists())
         self.client.post(reverse("note_delete", args=[note.pk]), {"token": token, "confirmation": "DELETE"})
         self.assertFalse(ProgressNote.objects.filter(pk=note.pk).exists())
-
