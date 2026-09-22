@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Reusable language</p><h1>Snippets</h1></div><a class="button primary" href="{% url 'snippet_new' %}">Add snippet</a></div>
+<div class="card table-wrap"><table><thead><tr><th>Section</th><th>Label</th><th>Text</th><th></th></tr></thead><tbody>{% for snippet in snippets %}<tr><td><span class="section-pill">{{ snippet.section }}</span></td><td><strong>{{ snippet.label }}</strong></td><td>{{ snippet.content }}</td><td><a href="{% url 'snippet_edit' snippet.pk %}">Edit</a></td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
+

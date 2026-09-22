@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">Progress-note workspace</p><h1>Good documentation,<br>without the drag.</h1></div>
+  <a class="button primary" href="{% url 'note_new' %}">New SOAP note</a>
+</section>
+<section class="grid two">
+  <article class="card">
+    <div class="section-heading"><h2>Start with a client</h2><a href="{% url 'client_new' %}">Add client</a></div>
+    {% if clients %}
+      <div class="client-grid">
+      {% for client in clients %}
+        <a class="client-chip" href="{% url 'note_new' %}?client={{ client.pk }}"><strong>{{ client.client_code }}</strong><span>{{ client.preferred_name|default:"No preferred name" }}</span></a>
+      {% endfor %}
+      </div>
+    {% else %}<p class="empty">Add a client profile to begin a note.</p>{% endif %}
+  </article>
+  <article class="card">
+    <div class="section-heading"><h2>Draft notes</h2></div>
+    {% if drafts %}
+      <ul class="record-list">
+      {% for note in drafts %}
+        <li><a href="{% url 'note_preview' note.pk %}"><strong>{{ note.client.client_code }}</strong><span>{{ note.service_date }} · {{ note.get_service_type_display }}</span></a></li>
+      {% endfor %}
+      </ul>
+    {% else %}<p class="empty">No unfinished notes.</p>{% endif %}
+  </article>
+</section>
+{% endblock %}
+

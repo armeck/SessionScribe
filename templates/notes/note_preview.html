@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block main_class %}print-container{% endblock %}
+{% block content %}
+<div class="preview-actions no-print"><a class="button secondary" href="{% url 'note_edit' note.pk %}">Edit</a><button class="button primary" id="print-note">Print note</button></div>
+<article class="printed-note">
+  <header class="note-header"><div><p class="eyebrow">Clinical progress note</p><h1>SOAP Note</h1></div><div class="provider"><strong>{{ provider_name }}, {{ provider_credentials }}</strong></div></header>
+  <section class="note-meta">
+    <div><span>Client/chart ID</span><strong>{{ note.client.client_code }}</strong></div>
+    <div><span>Preferred name</span><strong>{{ note.client.preferred_name|default:"—" }}</strong></div>
+    <div><span>Service date</span><strong>{{ note.service_date }}</strong></div>
+    <div><span>Time</span><strong>{{ note.start_time|time:"g:i A" }}–{{ note.end_time|time:"g:i A" }} ({{ note.duration_minutes }} min)</strong></div>
+    <div><span>Service</span><strong>{{ note.get_service_type_display }}</strong></div>
+    <div><span>Modality</span><strong>{{ note.get_modality_display }}</strong></div>
+    <div class="wide"><span>Diagnosis</span><strong>{{ note.diagnosis_code }}{% if note.diagnosis_description %} — {{ note.diagnosis_description }}{% endif %}</strong></div>
+  </section>
+  <section class="note-section"><h2><span>S</span> Subjective</h2><p>{{ note.subjective|linebreaksbr }}</p></section>
+  <section class="note-section"><h2><span>O</span> Objective</h2><p>{{ note.objective|linebreaksbr }}</p></section>
+  <section class="note-section"><h2><span>A</span> Assessment</h2><p>{{ note.assessment|linebreaksbr }}</p></section>
+  <section class="note-section"><h2><span>P</span> Plan</h2><p>{{ note.plan|linebreaksbr }}</p></section>
+  {% if note.treatment_progress %}<section class="note-section compact"><h2>Treatment-plan progress</h2><p>{{ note.treatment_progress|linebreaksbr }}</p></section>{% endif %}
+  {% if note.risk_assessment %}<section class="note-section compact"><h2>Risk assessment</h2><p>{{ note.risk_assessment|linebreaksbr }}</p></section>{% endif %}
+  <footer class="signature"><div><span>Provider signature</span><div class="signature-line"></div><strong>{{ provider_name }}, {{ provider_credentials }}</strong></div><div><span>Date signed</span><div class="signature-line"></div></div></footer>
+</article>
+<dialog id="print-confirm-dialog">
+  <form method="post" action="{% url 'print_confirmed' note.pk %}" class="stack">{% csrf_token %}<h2>Did the note print successfully?</h2><p>Only continue if the complete note is visible on paper. This does not delete the electronic copy yet.</p><button class="button danger" type="submit">Yes, continue to deletion</button><button class="button secondary" type="button" data-close-dialog>No, keep the note</button></form>
+</dialog>
+{% endblock %}
+

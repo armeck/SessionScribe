@@ -1,0 +1,48 @@
+from datetime import date, time
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from cryptography.fernet import Fernet
+from .models import Client, ProgressNote
+
+TEST_KEY = Fernet.generate_key().decode()
+
+@override_settings(FIELD_ENCRYPTION_KEY=TEST_KEY)
+class SessionScribeTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user("clinician", password="a-secure-test-password")
+        self.client.force_login(self.user)
+        self.person = Client.objects.create(client_code="C-100", preferred_name="Jordan", diagnosis_code="F41.1")
+
+    def make_note(self):
+        return ProgressNote.objects.create(
+            client=self.person, service_date=date(2026, 9, 22), start_time=time(10), end_time=time(10, 53),
+            modality="in_person", service_type="individual", diagnosis_code="F41.1",
+            subjective="Client report", objective="Observation", assessment="Assessment", plan="Plan",
+        )
+
+    def test_sensitive_values_are_encrypted_at_rest(self):
+        with self.connection.cursor() as cursor:
+            cursor.execute("SELECT preferred_name FROM notes_client WHERE id = %s", [self.person.pk])
+            raw = cursor.fetchone()[0]
+        self.assertNotIn("Jordan", raw)
+        self.assertEqual(Client.objects.get(pk=self.person.pk).preferred_name, "Jordan")
+
+    @property
+    def connection(self):
+        from django.db import connection
+        return connection
+
+    def test_note_duration(self):
+        self.assertEqual(self.make_note().duration_minutes, 53)
+
+    def test_deletion_requires_print_confirmation_and_exact_word(self):
+        note = self.make_note()
+        response = self.client.post(reverse("print_confirmed", args=[note.pk]))
+        self.assertEqual(response.status_code, 200)
+        token = self.client.session[f"delete_note_{note.pk}"]
+        self.client.post(reverse("note_delete", args=[note.pk]), {"token": token, "confirmation": "delete"})
+        self.assertTrue(ProgressNote.objects.filter(pk=note.pk).exists())
+        self.client.post(reverse("note_delete", args=[note.pk]), {"token": token, "confirmation": "DELETE"})
+        self.assertFalse(ProgressNote.objects.filter(pk=note.pk).exists())
+

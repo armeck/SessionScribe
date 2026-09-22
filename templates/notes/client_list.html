@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Profiles</p><h1>Clients</h1></div><a class="button primary" href="{% url 'client_new' %}">Add client</a></div>
+<div class="card table-wrap">
+  <table><thead><tr><th>Chart ID</th><th>Preferred name</th><th>Diagnosis</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for client in clients %}<tr><td><strong>{{ client.client_code }}</strong></td><td>{{ client.preferred_name|default:"—" }}</td><td>{{ client.diagnosis_code|default:"—" }}</td><td>{% if client.active %}Active{% else %}Inactive{% endif %}</td><td><a href="{% url 'client_edit' client.pk %}">Edit</a></td></tr>{% empty %}<tr><td colspan="5">No clients yet.</td></tr>{% endfor %}</tbody></table>
+</div>
+{% endblock %}
+
