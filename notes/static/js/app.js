@@ -17,14 +17,34 @@ if (printButton) {
   });
 }
 
-const diagnosisPicker = document.getElementById("id_diagnosis_picker");
-if (diagnosisPicker) {
-  diagnosisPicker.addEventListener("change", () => {
-    if (diagnosisPicker.value && diagnosisPicker.value !== "OTHER") {
-      document.getElementById("id_diagnosis_code").value = diagnosisPicker.value;
-      document.getElementById("id_diagnosis_description").value = diagnosisPicker.options[diagnosisPicker.selectedIndex].text.split(" — ").slice(1).join(" — ");
-    }
-  });
+const diagnosisLookup = document.getElementById("id_diagnosis_lookup");
+if (diagnosisLookup) {
+  const syncDiagnosis = () => {
+    const [code, ...description] = diagnosisLookup.value.split(" — ");
+    document.getElementById("id_diagnosis_code").value = code.trim().toUpperCase();
+    document.getElementById("id_diagnosis_description").value = description.join(" — ").trim();
+  };
+  diagnosisLookup.addEventListener("input", syncDiagnosis);
+  diagnosisLookup.addEventListener("change", syncDiagnosis);
+}
+
+const startTime = document.getElementById("id_start_time");
+const duration = document.getElementById("id_duration_minutes");
+const endTime = document.getElementById("id_end_time");
+const calculatedEnd = document.getElementById("calculated-end-time");
+if (startTime && duration && endTime && calculatedEnd) {
+  const updateEndTime = () => {
+    if (!startTime.value || !duration.value) return;
+    const [hours, minutes] = startTime.value.split(":").map(Number);
+    const endMinutes = (hours * 60 + minutes + Number(duration.value)) % (24 * 60);
+    const value = `${String(Math.floor(endMinutes / 60)).padStart(2, "0")}:${String(endMinutes % 60).padStart(2, "0")}`;
+    endTime.value = value;
+    const displayTime = new Date(2000, 0, 1, Math.floor(endMinutes / 60), endMinutes % 60);
+    calculatedEnd.textContent = displayTime.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+  };
+  startTime.addEventListener("input", updateEndTime);
+  duration.addEventListener("change", updateEndTime);
+  updateEndTime();
 }
 
 const themeChoice = document.getElementById("theme-choice");

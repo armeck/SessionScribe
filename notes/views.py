@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from .forms import ClientForm, ProgressNoteForm, SnippetForm
+from .icd10 import behavioral_diagnoses
 from .models import Client, ProgressNote, Snippet
 
 def health(request):
@@ -27,16 +28,10 @@ def client_edit(request, pk=None):
     client = get_object_or_404(Client, pk=pk) if pk else None
     form = ClientForm(request.POST or None, instance=client)
     if request.method == "POST" and form.is_valid():
-        obj = form.save(commit=False)
-        picker = form.cleaned_data.get("diagnosis_picker")
-        if picker and picker != "OTHER":
-            label = dict(form.fields["diagnosis_picker"].choices)[picker]
-            obj.diagnosis_code = picker
-            obj.diagnosis_description = label.split(" — ", 1)[1]
-        obj.save()
+        form.save()
         messages.success(request, "Client saved.")
         return redirect("client_list")
-    return render(request, "notes/form.html", {"form": form, "title": "Edit client" if client else "New client"})
+    return render(request, "notes/form.html", {"form": form, "title": "Edit client" if client else "New client", "diagnosis_options": behavioral_diagnoses()})
 
 @login_required
 def client_delete(request, pk):
@@ -69,7 +64,7 @@ def note_edit(request, pk=None):
         messages.success(request, "Draft saved.")
         return redirect("note_preview", pk=obj.pk)
     snippets = {section: list(Snippet.objects.filter(active=True, section=section)) for section in "SOAP"}
-    return render(request, "notes/note_form.html", {"form": form, "note": note, "snippets": snippets})
+    return render(request, "notes/note_form.html", {"form": form, "note": note, "snippets": snippets, "diagnosis_options": behavioral_diagnoses()})
 
 @login_required
 def note_preview(request, pk):

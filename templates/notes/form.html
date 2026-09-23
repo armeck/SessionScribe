@@ -3,7 +3,7 @@
 <div class="page-heading"><div><p class="eyebrow">SessionScribe</p><h1>{{ title }}</h1></div></div>
 <form method="post" class="card form-card stack">{% csrf_token %}
   {{ form.as_p }}
+  {% if diagnosis_options %}<datalist id="diagnosis-options">{% for item in diagnosis_options %}<option value="{{ item.code }} — {{ item.description }}"></option>{% endfor %}</datalist>{% endif %}
   <div class="actions"><button class="button primary" type="submit">Save</button><a class="button secondary" href="javascript:history.back()">Cancel</a></div>
 </form>
 {% endblock %}
-

@@ -36,6 +36,29 @@ class SessionScribeTests(TestCase):
     def test_note_duration(self):
         self.assertEqual(self.make_note().duration_minutes, 53)
 
+    def test_note_form_generates_end_time_from_duration(self):
+        from .forms import ProgressNoteForm
+        data = {
+            "client": self.person.pk, "service_date": "2026-09-22", "start_time": "23:45",
+            "duration_minutes": "90", "modality": "in_person", "service_type": "individual",
+            "diagnosis_lookup": "F41.1 — Generalized anxiety disorder",
+            "subjective": "Client report", "objective": "Observation", "assessment": "Assessment", "plan": "Plan",
+        }
+        form = ProgressNoteForm(data=data)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["end_time"], time(1, 15))
+        note = form.save()
+        self.assertEqual(note.duration_minutes, 90)
+        self.assertEqual(note.diagnosis_code, "F41.1")
+        self.assertEqual(note.diagnosis_description, "Generalized anxiety disorder")
+
+    def test_diagnosis_list_contains_behavioral_and_psychosocial_codes(self):
+        from .icd10 import behavioral_diagnoses
+        codes = {item["code"] for item in behavioral_diagnoses()}
+        self.assertIn("F41.1", codes)
+        self.assertIn("Z63.0", codes)
+        self.assertGreater(len(codes), 900)
+
     def test_client_codes_are_generated_and_unique(self):
         second = Client.objects.create(preferred_name="Casey")
         self.assertRegex(self.person.client_code, r"^SS-[A-F0-9]{8}$")

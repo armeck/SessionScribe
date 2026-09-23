@@ -106,6 +106,13 @@ python manage.py test
 
 Browsers do not report whether paper physically emerged from a printer. After the system print dialog closes, SessionScribe asks whether the note printed successfully. If the clinician answers yes, a second page requires typing `DELETE` before the electronic working copy is removed. Closing or canceling either prompt retains the note.
 
+## Diagnosis reference
+
+The searchable diagnosis list is derived from the official CMS April 1, 2026
+ICD-10-CM order file. It includes all billable F codes plus billable Z55–Z65
+psychosocial-circumstance codes. Review the list when a new ICD-10-CM fiscal-year
+release takes effect.
+
 ## Planned follow-ups
 
 - Clinician-reviewed default snippet library
