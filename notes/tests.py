@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from cryptography.fernet import Fernet
-from .models import Client, ProgressNote, Snippet
+from .models import Client, PracticeProfile, ProgressNote, Snippet
 
 TEST_KEY = Fernet.generate_key().decode()
 
@@ -137,3 +137,26 @@ class SessionScribeTests(TestCase):
         content = response.content.decode()
         positions = [content.index(f">{name}<") for name in ("Subjective", "Objective", "Assessment", "Plan")]
         self.assertEqual(positions, sorted(positions))
+
+    def test_admin_page_saves_practice_profile(self):
+        response = self.client.post(reverse("admin_settings"), {
+            "action": "profile", "profile-practice_name": "Example Counseling",
+            "profile-address": "100 Main St\nWarner Robins, GA 31088", "profile-phone": "478-555-0100",
+            "profile-email": "office@example.com", "profile-fax": "", "profile-clinician_name": "Jordan Clinician",
+            "profile-credentials": "LPC", "profile-license_number": "LPC012345", "profile-npi": "1234567890",
+        })
+        self.assertRedirects(response, reverse("admin_settings"))
+        profile = PracticeProfile.load()
+        self.assertEqual(profile.practice_name, "Example Counseling")
+        self.assertEqual(profile.clinician_name, "Jordan Clinician")
+
+    def test_admin_page_changes_password_and_keeps_session(self):
+        response = self.client.post(reverse("admin_settings"), {
+            "action": "password", "password-old_password": "a-secure-test-password",
+            "password-new_password1": "a-different-secure-test-password",
+            "password-new_password2": "a-different-secure-test-password",
+        })
+        self.assertRedirects(response, reverse("admin_settings"))
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("a-different-secure-test-password"))
+        self.assertEqual(self.client.get(reverse("admin_settings")).status_code, 200)

@@ -1,7 +1,36 @@
 from datetime import datetime, timedelta
 from django import forms
 from .icd10 import diagnosis_label, parse_diagnosis
-from .models import Client, ProgressNote, Snippet
+from .models import Client, PracticeProfile, ProgressNote, Snippet
+
+
+class PracticeProfileForm(forms.ModelForm):
+    email = forms.EmailField(required=False)
+
+    class Meta:
+        model = PracticeProfile
+        fields = [
+            "practice_name", "address", "phone", "email", "fax", "clinician_name",
+            "credentials", "license_number", "npi",
+        ]
+        labels = {
+            "practice_name": "Practice name",
+            "clinician_name": "Clinician name",
+            "license_number": "License number",
+            "npi": "NPI (optional)",
+            "fax": "Fax (optional)",
+        }
+        widgets = {
+            "practice_name": forms.TextInput(),
+            "address": forms.Textarea(attrs={"rows": 3, "placeholder": "Street address\nCity, State ZIP"}),
+            "phone": forms.TextInput(attrs={"type": "tel"}),
+            "email": forms.EmailInput(),
+            "fax": forms.TextInput(attrs={"type": "tel"}),
+            "clinician_name": forms.TextInput(),
+            "credentials": forms.TextInput(attrs={"placeholder": "LPC"}),
+            "license_number": forms.TextInput(),
+            "npi": forms.TextInput(attrs={"inputmode": "numeric"}),
+        }
 
 class ClientForm(forms.ModelForm):
     first_name = forms.CharField(required=True, label="First name", max_length=100)

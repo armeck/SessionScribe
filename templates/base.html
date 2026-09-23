@@ -17,6 +17,7 @@
         <a href="{% url 'dashboard' %}">Home</a>
         <a href="{% url 'client_list' %}">Clients</a>
         <a href="{% url 'snippet_list' %}">Snippets</a>
+        <a href="{% url 'admin_settings' %}">Admin</a>
         <label class="theme-control" for="theme-choice"><span>Theme</span><select id="theme-choice" aria-label="Color scheme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button">Lock</button></form>
       </nav>

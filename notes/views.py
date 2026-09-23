@@ -1,13 +1,16 @@
 import secrets
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth import update_session_auth_hash
+from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-from .forms import ClientForm, ProgressNoteForm, SnippetForm
+from .forms import ClientForm, PracticeProfileForm, ProgressNoteForm, SnippetForm
 from .icd10 import behavioral_diagnoses, diagnosis_label
-from .models import Client, ProgressNote, Snippet
+from .models import Client, PracticeProfile, ProgressNote, Snippet
 
 def health(request):
     return HttpResponse("ok", content_type="text/plain")
@@ -17,6 +20,38 @@ def dashboard(request):
     return render(request, "notes/dashboard.html", {
         "clients": Client.objects.filter(active=True).order_by("client_code"),
         "drafts": ProgressNote.objects.filter(status="draft")[:10],
+    })
+
+
+@login_required
+def admin_settings(request):
+    profile = PracticeProfile.load()
+    if not profile.clinician_name and settings.PROVIDER_NAME != "Provider Name":
+        profile.clinician_name = settings.PROVIDER_NAME
+    if not profile.credentials and settings.PROVIDER_CREDENTIALS:
+        profile.credentials = settings.PROVIDER_CREDENTIALS
+
+    profile_form = PracticeProfileForm(instance=profile, prefix="profile")
+    password_form = PasswordChangeForm(request.user, prefix="password")
+
+    if request.method == "POST" and request.POST.get("action") == "profile":
+        profile_form = PracticeProfileForm(request.POST, instance=profile, prefix="profile")
+        if profile_form.is_valid():
+            profile_form.save()
+            messages.success(request, "Practice settings saved.")
+            return redirect("admin_settings")
+    elif request.method == "POST" and request.POST.get("action") == "password":
+        password_form = PasswordChangeForm(request.user, request.POST, prefix="password")
+        if password_form.is_valid():
+            user = password_form.save()
+            update_session_auth_hash(request, user)
+            messages.success(request, "Password changed. You remain signed in on this device.")
+            return redirect("admin_settings")
+
+    return render(request, "notes/admin_settings.html", {
+        "profile_form": profile_form,
+        "password_form": password_form,
+        "icd_version": "FY2026 ICD-10-CM (effective April 1–September 30, 2026)",
     })
 
 @login_required

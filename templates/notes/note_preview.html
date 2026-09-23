@@ -3,7 +3,7 @@
 {% block content %}
 <div class="preview-actions no-print"><a class="button secondary" href="{% url 'note_edit' note.pk %}">Edit</a><button class="button primary" id="print-note">Print note</button></div>
 <article class="printed-note">
-  <header class="note-header"><div><p class="eyebrow">Clinical progress note</p><h1>SOAP Note</h1></div><div class="provider"><strong>{{ provider_name }}, {{ provider_credentials }}</strong></div></header>
+  <header class="note-header"><div><p class="eyebrow">Clinical progress note</p><h1>SOAP Note</h1>{% if practice_profile.practice_name %}<strong>{{ practice_profile.practice_name }}</strong>{% endif %}</div><div class="provider"><strong>{{ provider_name }}{% if provider_credentials %}, {{ provider_credentials }}{% endif %}</strong>{% if practice_profile.license_number %}<small>License {{ practice_profile.license_number }}</small>{% endif %}{% if practice_profile.address %}<small>{{ practice_profile.address|linebreaksbr }}</small>{% endif %}{% if practice_profile.phone or practice_profile.email %}<small>{{ practice_profile.phone }}{% if practice_profile.phone and practice_profile.email %} · {% endif %}{{ practice_profile.email }}</small>{% endif %}{% if practice_profile.fax %}<small>Fax {{ practice_profile.fax }}</small>{% endif %}</div></header>
   <section class="note-meta">
     <div><span>Client</span><strong>{{ note.client.record_name|default:note.client.preferred_name|default:"Unnamed client" }}</strong></div>
     <div><span>Chart ID</span><strong>{{ note.client.client_code }}</strong></div>
@@ -22,7 +22,7 @@
   <section class="note-section"><h2><span>P</span> Plan</h2><p>{{ note.plan|linebreaksbr }}</p></section>
   {% if note.treatment_progress %}<section class="note-section compact"><h2>Treatment-plan progress</h2><p>{{ note.treatment_progress|linebreaksbr }}</p></section>{% endif %}
   {% if note.risk_assessment %}<section class="note-section compact"><h2>Risk assessment</h2><p>{{ note.risk_assessment|linebreaksbr }}</p></section>{% endif %}
-  <footer class="signature"><div><span>Provider signature</span><div class="signature-line"></div><strong>{{ provider_name }}, {{ provider_credentials }}</strong></div><div><span>Date signed</span><div class="signature-line"></div></div></footer>
+  <footer class="signature"><div><span>Provider signature</span><div class="signature-line"></div><strong>{{ provider_name }}{% if provider_credentials %}, {{ provider_credentials }}{% endif %}</strong>{% if practice_profile.npi %}<small>NPI {{ practice_profile.npi }}</small>{% endif %}</div><div><span>Date signed</span><div class="signature-line"></div></div></footer>
 </article>
 <dialog id="print-confirm-dialog">
   <form method="post" action="{% url 'print_confirmed' note.pk %}" class="stack">{% csrf_token %}<h2>Did the note print successfully?</h2><p>Only continue if the complete note is visible on paper. This does not delete the electronic copy yet.</p><button class="button danger" type="submit">Yes, continue to deletion</button><button class="button secondary" type="button" data-close-dialog>No, keep the note</button></form>

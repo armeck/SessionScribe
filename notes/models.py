@@ -19,6 +19,27 @@ class EncryptedTextField(models.TextField):
     def get_prep_value(self, value):
         return encrypt(value)
 
+
+class PracticeProfile(models.Model):
+    practice_name = EncryptedTextField(blank=True)
+    address = EncryptedTextField(blank=True)
+    phone = EncryptedTextField(blank=True)
+    email = EncryptedTextField(blank=True)
+    fax = EncryptedTextField(blank=True)
+    clinician_name = EncryptedTextField(blank=True)
+    credentials = EncryptedTextField(blank=True)
+    license_number = EncryptedTextField(blank=True)
+    npi = EncryptedTextField(blank=True)
+
+    @classmethod
+    def load(cls):
+        profile, _ = cls.objects.get_or_create(pk=1)
+        return profile
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
 class Client(models.Model):
     PRONOUN_CHOICES = [
         ("", "Select pronouns"),
