@@ -2,8 +2,7 @@
 {% block content %}
 <div class="page-heading"><div><p class="eyebrow">Profiles</p><h1>Clients</h1></div><a class="button primary" href="{% url 'client_new' %}">Add client</a></div>
 <div class="card table-wrap">
-  <table><thead><tr><th>Chart ID</th><th>Preferred name</th><th>Diagnosis</th><th>Status</th><th></th></tr></thead>
-  <tbody>{% for client in clients %}<tr><td><strong>{{ client.client_code }}</strong></td><td>{{ client.preferred_name|default:"—" }}</td><td>{{ client.diagnosis_code|default:"—" }}</td><td>{% if client.active %}Active{% else %}Inactive{% endif %}</td><td><a href="{% url 'client_edit' client.pk %}">Edit</a></td></tr>{% empty %}<tr><td colspan="5">No clients yet.</td></tr>{% endfor %}</tbody></table>
+  <table><thead><tr><th>Client</th><th>Chart ID</th><th>Date of birth</th><th>Diagnosis</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for client in clients %}<tr><td><strong>{{ client.record_name|default:client.preferred_name|default:"Unnamed client" }}</strong>{% if client.preferred_name and client.preferred_name != client.record_name %}<br><span class="muted">Goes by {{ client.preferred_name }}</span>{% endif %}</td><td>{{ client.client_code }}</td><td>{{ client.date_of_birth|default:"—" }}</td><td>{{ client.diagnosis_code|default:"—" }}</td><td>{% if client.active %}Active{% else %}Inactive{% endif %}</td><td class="row-actions"><a href="{% url 'client_edit' client.pk %}">Edit</a><a class="delete-link" href="{% url 'client_delete' client.pk %}">Delete</a></td></tr>{% empty %}<tr><td colspan="6">No clients yet.</td></tr>{% endfor %}</tbody></table>
 </div>
 {% endblock %}
-

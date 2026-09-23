@@ -12,7 +12,7 @@ class SessionScribeTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user("clinician", password="a-secure-test-password")
         self.client.force_login(self.user)
-        self.person = Client.objects.create(preferred_name="Jordan", pronouns="they/them", diagnosis_code="F41.1")
+        self.person = Client.objects.create(record_name="Jordan Taylor", preferred_name="Jordan", pronouns="they/them", diagnosis_code="F41.1")
 
     def make_note(self):
         return ProgressNote.objects.create(
@@ -45,6 +45,20 @@ class SessionScribeTests(TestCase):
         from .forms import ClientForm
         self.assertNotIn("client_code", ClientForm().fields)
         self.assertEqual(ClientForm().fields["pronouns"].widget.__class__.__name__, "Select")
+
+    def test_client_selector_shows_name_then_chart_id(self):
+        self.assertEqual(str(self.person), f"Jordan Taylor (Jordan) — {self.person.client_code}")
+
+    def test_empty_client_can_be_deleted_with_confirmation(self):
+        empty_client = Client.objects.create(record_name="Delete Me")
+        response = self.client.post(reverse("client_delete", args=[empty_client.pk]), {"confirmation": "DELETE"})
+        self.assertRedirects(response, reverse("client_list"))
+        self.assertFalse(Client.objects.filter(pk=empty_client.pk).exists())
+
+    def test_client_with_note_cannot_be_deleted(self):
+        self.make_note()
+        self.client.post(reverse("client_delete", args=[self.person.pk]), {"confirmation": "DELETE"})
+        self.assertTrue(Client.objects.filter(pk=self.person.pk).exists())
 
     def test_deletion_requires_print_confirmation_and_exact_word(self):
         note = self.make_note()

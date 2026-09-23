@@ -39,6 +39,23 @@ def client_edit(request, pk=None):
     return render(request, "notes/form.html", {"form": form, "title": "Edit client" if client else "New client"})
 
 @login_required
+def client_delete(request, pk):
+    client = get_object_or_404(Client, pk=pk)
+    note_count = client.notes.count()
+    if request.method == "POST":
+        if note_count:
+            messages.error(request, "This client still has session notes and cannot be deleted.")
+            return redirect("client_delete", pk=pk)
+        if request.POST.get("confirmation") != "DELETE":
+            messages.error(request, "Type DELETE exactly. The client was not deleted.")
+        else:
+            display_name = client.record_name or client.preferred_name or client.client_code
+            client.delete()
+            messages.success(request, f"{display_name} was permanently deleted.")
+            return redirect("client_list")
+    return render(request, "notes/client_delete.html", {"client": client, "note_count": note_count})
+
+@login_required
 def note_edit(request, pk=None):
     note = get_object_or_404(ProgressNote, pk=pk) if pk else None
     initial = {}

@@ -7,6 +7,7 @@ urlpatterns = [
     path("clients/", views.client_list, name="client_list"),
     path("clients/new/", views.client_edit, name="client_new"),
     path("clients/<int:pk>/", views.client_edit, name="client_edit"),
+    path("clients/<int:pk>/delete/", views.client_delete, name="client_delete"),
     path("notes/new/", views.note_edit, name="note_new"),
     path("notes/<int:pk>/edit/", views.note_edit, name="note_edit"),
     path("notes/<int:pk>/", views.note_preview, name="note_preview"),
@@ -16,4 +17,3 @@ urlpatterns = [
     path("snippets/new/", views.snippet_edit, name="snippet_new"),
     path("snippets/<int:pk>/", views.snippet_edit, name="snippet_edit"),
 ]
-

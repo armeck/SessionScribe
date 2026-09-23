@@ -19,11 +19,13 @@ ICD10_BEHAVIORAL = [
 ]
 
 class ClientForm(forms.ModelForm):
+    record_name = forms.CharField(required=True, label="Full record name")
+    date_of_birth = forms.DateField(required=False, label="Date of birth", widget=forms.DateInput(attrs={"type": "date"}))
     diagnosis_picker = forms.ChoiceField(choices=ICD10_BEHAVIORAL, required=False, label="Common diagnosis")
 
     class Meta:
         model = Client
-        fields = ["preferred_name", "pronouns", "diagnosis_code", "diagnosis_description", "active"]
+        fields = ["record_name", "preferred_name", "date_of_birth", "pronouns", "diagnosis_code", "diagnosis_description", "active"]
 
 class ProgressNoteForm(forms.ModelForm):
     class Meta:

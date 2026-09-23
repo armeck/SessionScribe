@@ -10,7 +10,7 @@
     {% if clients %}
       <div class="client-grid">
       {% for client in clients %}
-        <a class="client-chip" href="{% url 'note_new' %}?client={{ client.pk }}"><strong>{{ client.client_code }}</strong><span>{{ client.preferred_name|default:"No preferred name" }}</span></a>
+        <a class="client-chip" href="{% url 'note_new' %}?client={{ client.pk }}"><strong>{{ client.record_name|default:client.preferred_name|default:"Unnamed client" }}</strong><span>{{ client.client_code }}{% if client.preferred_name and client.preferred_name != client.record_name %} · {{ client.preferred_name }}{% endif %}</span></a>
       {% endfor %}
       </div>
     {% else %}<p class="empty">Add a client profile to begin a note.</p>{% endif %}
@@ -27,4 +27,3 @@
   </article>
 </section>
 {% endblock %}
-

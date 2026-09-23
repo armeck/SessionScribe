@@ -37,7 +37,9 @@ class Client(models.Model):
         default=generate_client_code,
         help_text="Automatically generated non-identifying chart ID.",
     )
+    record_name = EncryptedTextField(blank=True)
     preferred_name = EncryptedTextField(blank=True)
+    date_of_birth = EncryptedTextField(blank=True)
     pronouns = EncryptedTextField(blank=True, choices=PRONOUN_CHOICES)
     diagnosis_code = EncryptedTextField(blank=True)
     diagnosis_description = EncryptedTextField(blank=True)
@@ -45,7 +47,11 @@ class Client(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return self.client_code
+        name = self.record_name or self.preferred_name or "Unnamed client"
+        preferred = ""
+        if self.preferred_name and self.preferred_name.casefold() != name.casefold():
+            preferred = f" ({self.preferred_name})"
+        return f"{name}{preferred} — {self.client_code}"
 
 class Snippet(models.Model):
     SECTION_CHOICES = [(x, x) for x in "SOAP"]

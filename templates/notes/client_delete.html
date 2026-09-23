@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Delete client · SessionScribe{% endblock %}
+{% block content %}
+<section class="danger-card">
+  <p class="eyebrow">Permanent deletion</p>
+  <h1>Delete {{ client.record_name|default:client.preferred_name|default:client.client_code }}?</h1>
+  <p>Chart ID: <strong>{{ client.client_code }}</strong></p>
+  {% if note_count %}
+    <div class="message error">This client has {{ note_count }} session note{{ note_count|pluralize }}. The client cannot be deleted until those notes have been printed and deleted or otherwise handled according to practice policy.</div>
+    <a class="button secondary" href="{% url 'client_list' %}">Return to clients</a>
+  {% else %}
+    <p>This permanently removes the client profile and cannot be undone. Type <strong>DELETE</strong> to confirm.</p>
+    <form method="post" class="stack">{% csrf_token %}
+      <label for="confirmation">Confirmation</label>
+      <input id="confirmation" name="confirmation" autocomplete="off" required>
+      <button class="button danger" type="submit">Permanently delete client</button>
+      <a class="button secondary" href="{% url 'client_list' %}">Cancel</a>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

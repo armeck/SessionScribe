@@ -7,7 +7,7 @@ SessionScribe is a private, self-hosted SOAP progress-note composer for a single
 ## MVP features
 
 - Single authenticated clinician account
-- Minimal reusable client profiles
+- Minimal reusable client profiles with encrypted full name, preferred name, and optional date of birth
 - Automatically generated, non-sequential chart IDs
 - Pronoun selection for consistent narrative language
 - SOAP note editor with configurable snippets
@@ -15,6 +15,7 @@ SessionScribe is a private, self-hosted SOAP progress-note composer for a single
 - Audit-supporting time, modality, service, progress, risk, and signature fields
 - Browser-native printing with a letter-sized print layout
 - Two-step deletion after the clinician confirms a successful print
+- Guarded client deletion after all associated session notes have been handled
 - Application-layer encryption for client and clinical-note fields
 - 15-minute idle session expiration
 - No analytics, advertising, cloud integrations, external fonts, or CDN assets
