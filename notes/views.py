@@ -105,7 +105,16 @@ def note_delete(request, pk):
 
 @login_required
 def snippet_list(request):
-    return render(request, "notes/snippet_list.html", {"snippets": Snippet.objects.all()})
+    section_names = {"S": "Subjective", "O": "Objective", "A": "Assessment", "P": "Plan"}
+    sections = [
+        {
+            "code": code,
+            "name": section_names[code],
+            "snippets": Snippet.objects.filter(section=code).order_by("sort_order", "label"),
+        }
+        for code in "SOAP"
+    ]
+    return render(request, "notes/snippet_list.html", {"sections": sections})
 
 @login_required
 def snippet_edit(request, pk=None):

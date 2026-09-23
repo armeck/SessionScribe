@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from cryptography.fernet import Fernet
-from .models import Client, ProgressNote
+from .models import Client, ProgressNote, Snippet
 
 TEST_KEY = Fernet.generate_key().decode()
 
@@ -129,3 +129,11 @@ class SessionScribeTests(TestCase):
         self.assertTrue(ProgressNote.objects.filter(pk=note.pk).exists())
         self.client.post(reverse("note_delete", args=[note.pk]), {"token": token, "confirmation": "DELETE"})
         self.assertFalse(ProgressNote.objects.filter(pk=note.pk).exists())
+
+    def test_snippet_page_groups_sections_in_soap_order(self):
+        for section in "AOPS":
+            Snippet.objects.create(section=section, label=f"{section} example", content="Example")
+        response = self.client.get(reverse("snippet_list"))
+        content = response.content.decode()
+        positions = [content.index(f">{name}<") for name in ("Subjective", "Objective", "Assessment", "Plan")]
+        self.assertEqual(positions, sorted(positions))
