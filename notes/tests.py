@@ -140,7 +140,7 @@ class SessionScribeTests(TestCase):
 
     def test_admin_page_saves_practice_profile(self):
         response = self.client.post(reverse("admin_settings"), {
-            "action": "profile", "profile-practice_name": "Example Counseling",
+            "action": "profile", "profile-palette": "dreamland", "profile-practice_name": "Example Counseling",
             "profile-address": "100 Main St\nWarner Robins, GA 31088", "profile-phone": "478-555-0100",
             "profile-email": "office@example.com", "profile-fax": "", "profile-clinician_name": "Jordan Clinician",
             "profile-credentials": "LPC", "profile-license_number": "LPC012345", "profile-npi": "1234567890",
@@ -149,6 +149,8 @@ class SessionScribeTests(TestCase):
         profile = PracticeProfile.load()
         self.assertEqual(profile.practice_name, "Example Counseling")
         self.assertEqual(profile.clinician_name, "Jordan Clinician")
+        self.assertEqual(profile.palette, "dreamland")
+        self.assertContains(self.client.get(reverse("dashboard")), 'data-palette="dreamland"')
 
     def test_admin_page_changes_password_and_keeps_session(self):
         response = self.client.post(reverse("admin_settings"), {

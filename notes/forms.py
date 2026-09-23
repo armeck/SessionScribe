@@ -10,7 +10,7 @@ class PracticeProfileForm(forms.ModelForm):
     class Meta:
         model = PracticeProfile
         fields = [
-            "practice_name", "address", "phone", "email", "fax", "clinician_name",
+            "palette", "practice_name", "address", "phone", "email", "fax", "clinician_name",
             "credentials", "license_number", "npi",
         ]
         labels = {

@@ -21,6 +21,14 @@ class EncryptedTextField(models.TextField):
 
 
 class PracticeProfile(models.Model):
+    PALETTE_CHOICES = [
+        ("default", "Default"),
+        ("dreamland", "Dreamland"),
+        ("fiery-ocean", "Fiery Ocean"),
+        ("rustic-chic", "Rustic Chic"),
+    ]
+
+    palette = models.CharField(max_length=20, choices=PALETTE_CHOICES, default="default")
     practice_name = EncryptedTextField(blank=True)
     address = EncryptedTextField(blank=True)
     phone = EncryptedTextField(blank=True)

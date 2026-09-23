@@ -6,6 +6,7 @@
   <form method="post" class="card stack">{% csrf_token %}<input type="hidden" name="action" value="profile">
     <div><h2>Practice and clinician</h2><p class="hint settings-intro">These details appear on printed progress notes.</p></div>
     {% if profile_form.non_field_errors %}<div class="message error">{{ profile_form.non_field_errors }}</div>{% endif %}
+    <div class="field compact-setting">{{ profile_form.palette.label_tag }}{{ profile_form.palette }}{{ profile_form.palette.errors }}<p class="hint">Applied throughout SessionScribe with the Light, Dark, or Auto color mode selected above.</p></div>
     <div class="field">{{ profile_form.practice_name.label_tag }}{{ profile_form.practice_name }}{{ profile_form.practice_name.errors }}</div>
     <div class="field">{{ profile_form.address.label_tag }}{{ profile_form.address }}{{ profile_form.address.errors }}</div>
     <div class="settings-pair">

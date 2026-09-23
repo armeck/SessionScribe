@@ -100,3 +100,10 @@ if (themeChoice) {
     else document.documentElement.dataset.theme = choice;
   });
 }
+
+const paletteChoice = document.getElementById("id_profile-palette");
+if (paletteChoice) {
+  paletteChoice.addEventListener("change", () => {
+    document.documentElement.dataset.palette = paletteChoice.value;
+  });
+}
