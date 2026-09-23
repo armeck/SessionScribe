@@ -41,15 +41,33 @@ if (printButton) {
   });
 }
 
-const diagnosisLookup = document.getElementById("id_diagnosis_lookup");
-if (diagnosisLookup) {
-  const syncDiagnosis = () => {
-    const [code, ...description] = diagnosisLookup.value.split(" — ");
-    document.getElementById("id_diagnosis_code").value = code.trim().toUpperCase();
-    document.getElementById("id_diagnosis_description").value = description.join(" — ").trim();
-  };
-  diagnosisLookup.addEventListener("input", syncDiagnosis);
-  diagnosisLookup.addEventListener("change", syncDiagnosis);
+function connectDiagnosisLookup(lookupId, codeId, descriptionId) {
+  const lookup = document.getElementById(lookupId);
+  if (lookup) {
+    const syncDiagnosis = () => {
+      const [code, ...description] = lookup.value.split(" — ");
+      document.getElementById(codeId).value = code.trim().toUpperCase();
+      document.getElementById(descriptionId).value = description.join(" — ").trim();
+    };
+    lookup.addEventListener("input", syncDiagnosis);
+    lookup.addEventListener("change", syncDiagnosis);
+  }
+}
+
+connectDiagnosisLookup("id_diagnosis_lookup", "id_diagnosis_code", "id_diagnosis_description");
+connectDiagnosisLookup("id_additional_diagnosis_lookup", "id_additional_diagnosis_code", "id_additional_diagnosis_description");
+
+const clientSelect = document.getElementById("id_client");
+const clientDiagnosisData = document.getElementById("client-diagnoses");
+if (clientSelect && clientDiagnosisData) {
+  const diagnoses = JSON.parse(clientDiagnosisData.textContent);
+  clientSelect.addEventListener("change", () => {
+    const diagnosis = diagnoses[clientSelect.value] || {code: "", description: "", label: ""};
+    const lookup = document.getElementById("id_diagnosis_lookup");
+    lookup.value = diagnosis.label;
+    document.getElementById("id_diagnosis_code").value = diagnosis.code;
+    document.getElementById("id_diagnosis_description").value = diagnosis.description;
+  });
 }
 
 const startTime = document.getElementById("id_start_time");

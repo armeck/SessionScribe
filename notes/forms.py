@@ -4,11 +4,14 @@ from .icd10 import diagnosis_label, parse_diagnosis
 from .models import Client, ProgressNote, Snippet
 
 class ClientForm(forms.ModelForm):
-    record_name = forms.CharField(required=True, label="Full record name")
+    first_name = forms.CharField(required=True, label="First name", max_length=100)
+    last_name = forms.CharField(required=True, label="Last name", max_length=100)
+    record_name = forms.CharField(required=False, widget=forms.HiddenInput())
+    preferred_name = forms.CharField(required=False, label="Preferred name", max_length=80, widget=forms.TextInput(attrs={"placeholder": "Nickname"}))
     date_of_birth = forms.DateField(required=False, label="Date of birth", widget=forms.DateInput(attrs={"type": "date"}))
     diagnosis_lookup = forms.CharField(
         required=False,
-        label="Diagnosis",
+        label="Primary diagnosis",
         widget=forms.TextInput(attrs={"list": "diagnosis-options", "autocomplete": "off", "placeholder": "Search code or description"}),
     )
     diagnosis_code = forms.CharField(required=False, widget=forms.HiddenInput())
@@ -21,12 +24,16 @@ class ClientForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance and self.instance.pk:
+            first, separator, last = self.instance.record_name.strip().partition(" ")
+            self.fields["first_name"].initial = first
+            self.fields["last_name"].initial = last if separator else ""
             self.fields["diagnosis_lookup"].initial = diagnosis_label(
                 self.instance.diagnosis_code, self.instance.diagnosis_description
             )
 
     def clean(self):
         cleaned = super().clean()
+        cleaned["record_name"] = f'{cleaned.get("first_name", "").strip()} {cleaned.get("last_name", "").strip()}'.strip()
         code, description = parse_diagnosis(cleaned.get("diagnosis_lookup"))
         cleaned["diagnosis_code"] = code
         cleaned["diagnosis_description"] = description
@@ -37,17 +44,24 @@ class ProgressNoteForm(forms.ModelForm):
     duration_minutes = forms.ChoiceField(choices=DURATION_CHOICES, initial="60", label="Duration")
     end_time = forms.TimeField(required=False, widget=forms.HiddenInput())
     diagnosis_lookup = forms.CharField(
-        label="Diagnosis code",
+        label="Primary diagnosis",
         widget=forms.TextInput(attrs={"list": "diagnosis-options", "autocomplete": "off", "placeholder": "Search code or description"}),
     )
     diagnosis_code = forms.CharField(required=False, widget=forms.HiddenInput())
     diagnosis_description = forms.CharField(required=False, widget=forms.HiddenInput())
+    additional_diagnosis_lookup = forms.CharField(
+        required=False,
+        label="Additional diagnosis (optional)",
+        widget=forms.TextInput(attrs={"list": "diagnosis-options", "autocomplete": "off", "placeholder": "Search code or description"}),
+    )
+    additional_diagnosis_code = forms.CharField(required=False, widget=forms.HiddenInput())
+    additional_diagnosis_description = forms.CharField(required=False, widget=forms.HiddenInput())
 
     class Meta:
         model = ProgressNote
         fields = [
             "client", "service_date", "start_time", "end_time", "modality", "service_type",
-            "diagnosis_code", "diagnosis_description", "subjective", "objective", "assessment",
+            "diagnosis_code", "diagnosis_description", "additional_diagnosis_code", "additional_diagnosis_description", "subjective", "objective", "assessment",
             "plan", "treatment_progress", "risk_assessment",
         ]
         widgets = {
@@ -66,6 +80,9 @@ class ProgressNoteForm(forms.ModelForm):
         code = self.initial.get("diagnosis_code") or getattr(self.instance, "diagnosis_code", "")
         description = self.initial.get("diagnosis_description") or getattr(self.instance, "diagnosis_description", "")
         self.fields["diagnosis_lookup"].initial = diagnosis_label(code, description)
+        additional_code = getattr(self.instance, "additional_diagnosis_code", "")
+        additional_description = getattr(self.instance, "additional_diagnosis_description", "")
+        self.fields["additional_diagnosis_lookup"].initial = diagnosis_label(additional_code, additional_description)
         if self.instance and self.instance.pk and self.instance.start_time and self.instance.end_time:
             start = datetime.combine(self.instance.service_date, self.instance.start_time)
             end = datetime.combine(self.instance.service_date, self.instance.end_time)
@@ -87,6 +104,9 @@ class ProgressNoteForm(forms.ModelForm):
             self.add_error("diagnosis_lookup", "Select or enter a diagnosis code.")
         cleaned["diagnosis_code"] = code
         cleaned["diagnosis_description"] = description
+        additional_code, additional_description = parse_diagnosis(cleaned.get("additional_diagnosis_lookup"))
+        cleaned["additional_diagnosis_code"] = additional_code
+        cleaned["additional_diagnosis_description"] = additional_description
         return cleaned
 
 class SnippetForm(forms.ModelForm):

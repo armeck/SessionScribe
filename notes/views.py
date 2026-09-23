@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from .forms import ClientForm, ProgressNoteForm, SnippetForm
-from .icd10 import behavioral_diagnoses
+from .icd10 import behavioral_diagnoses, diagnosis_label
 from .models import Client, ProgressNote, Snippet
 
 def health(request):
@@ -31,7 +31,7 @@ def client_edit(request, pk=None):
         form.save()
         messages.success(request, "Client saved.")
         return redirect("client_list")
-    return render(request, "notes/form.html", {"form": form, "title": "Edit client" if client else "New client", "diagnosis_options": behavioral_diagnoses()})
+    return render(request, "notes/client_form.html", {"form": form, "title": "Edit client" if client else "New client", "diagnosis_options": behavioral_diagnoses()})
 
 @login_required
 def client_delete(request, pk):
@@ -64,7 +64,12 @@ def note_edit(request, pk=None):
         messages.success(request, "Draft saved.")
         return redirect("note_preview", pk=obj.pk)
     snippets = {section: list(Snippet.objects.filter(active=True, section=section)) for section in "SOAP"}
-    return render(request, "notes/note_form.html", {"form": form, "note": note, "snippets": snippets, "diagnosis_options": behavioral_diagnoses()})
+    client_diagnoses = {
+        str(client.pk): {"code": client.diagnosis_code, "description": client.diagnosis_description,
+                         "label": diagnosis_label(client.diagnosis_code, client.diagnosis_description)}
+        for client in Client.objects.filter(active=True)
+    }
+    return render(request, "notes/note_form.html", {"form": form, "note": note, "snippets": snippets, "diagnosis_options": behavioral_diagnoses(), "client_diagnoses": client_diagnoses})
 
 @login_required
 def note_preview(request, pk):

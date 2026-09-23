@@ -52,6 +52,20 @@ class SessionScribeTests(TestCase):
         self.assertEqual(note.diagnosis_code, "F41.1")
         self.assertEqual(note.diagnosis_description, "Generalized anxiety disorder")
 
+    def test_note_form_saves_optional_additional_diagnosis(self):
+        from .forms import ProgressNoteForm
+        data = {
+            "client": self.person.pk, "service_date": "2026-09-22", "start_time": "10:00",
+            "duration_minutes": "60", "modality": "in_person", "service_type": "individual",
+            "diagnosis_lookup": "F41.1 — Generalized anxiety disorder",
+            "additional_diagnosis_lookup": "Z63.0 — Problems in relationship with spouse or partner",
+            "subjective": "Client report", "objective": "Observation", "assessment": "Assessment", "plan": "Plan",
+        }
+        form = ProgressNoteForm(data=data)
+        self.assertTrue(form.is_valid(), form.errors)
+        note = form.save()
+        self.assertEqual(note.additional_diagnosis_code, "Z63.0")
+
     def test_diagnosis_list_contains_behavioral_and_psychosocial_codes(self):
         from .icd10 import behavioral_diagnoses
         codes = {item["code"] for item in behavioral_diagnoses()}
@@ -68,6 +82,19 @@ class SessionScribeTests(TestCase):
         from .forms import ClientForm
         self.assertNotIn("client_code", ClientForm().fields)
         self.assertEqual(ClientForm().fields["pronouns"].widget.__class__.__name__, "Select")
+        self.assertEqual(ClientForm().fields["preferred_name"].widget.__class__.__name__, "TextInput")
+
+    def test_client_form_combines_first_and_last_name(self):
+        from .forms import ClientForm
+        form = ClientForm(data={
+            "first_name": "Jordan", "last_name": "Taylor", "preferred_name": "Jordy",
+            "date_of_birth": "", "pronouns": "they/them",
+            "diagnosis_lookup": "F41.1 — Generalized anxiety disorder", "active": "on",
+        })
+        self.assertTrue(form.is_valid(), form.errors)
+        person = form.save()
+        self.assertEqual(person.record_name, "Jordan Taylor")
+        self.assertEqual(person.preferred_name, "Jordy")
 
     def test_client_selector_shows_name_then_chart_id(self):
         self.assertEqual(str(self.person), f"Jordan Taylor (Jordan) — {self.person.client_code}")

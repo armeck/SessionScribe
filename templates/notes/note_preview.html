@@ -14,6 +14,7 @@
     <div><span>Service</span><strong>{{ note.get_service_type_display }}</strong></div>
     <div><span>Modality</span><strong>{{ note.get_modality_display }}</strong></div>
     <div class="wide"><span>Diagnosis</span><strong>{{ note.diagnosis_code }}{% if note.diagnosis_description %} — {{ note.diagnosis_description }}{% endif %}</strong></div>
+    {% if note.additional_diagnosis_code %}<div class="wide"><span>Additional diagnosis</span><strong>{{ note.additional_diagnosis_code }}{% if note.additional_diagnosis_description %} — {{ note.additional_diagnosis_description }}{% endif %}</strong></div>{% endif %}
   </section>
   <section class="note-section"><h2><span>S</span> Subjective</h2><p>{{ note.subjective|linebreaksbr }}</p></section>
   <section class="note-section"><h2><span>O</span> Objective</h2><p>{{ note.objective|linebreaksbr }}</p></section>

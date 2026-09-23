@@ -89,6 +89,8 @@ class ProgressNote(models.Model):
     service_type = models.CharField(max_length=20, choices=SERVICE_CHOICES)
     diagnosis_code = EncryptedTextField()
     diagnosis_description = EncryptedTextField(blank=True)
+    additional_diagnosis_code = EncryptedTextField(blank=True)
+    additional_diagnosis_description = EncryptedTextField(blank=True)
     subjective = EncryptedTextField()
     objective = EncryptedTextField()
     assessment = EncryptedTextField()
