@@ -96,6 +96,16 @@ class SessionScribeTests(TestCase):
         self.assertEqual(person.record_name, "Jordan Taylor")
         self.assertEqual(person.preferred_name, "Jordy")
 
+    def test_new_client_page_hides_active_checkbox_but_submits_active(self):
+        response = self.client.get(reverse("client_new"))
+        self.assertNotContains(response, "Currently active client")
+        self.assertContains(response, 'name="active" value="on"', html=False)
+
+    def test_edit_client_page_explains_archiving(self):
+        response = self.client.get(reverse("client_edit", args=[self.person.pk]))
+        self.assertContains(response, "Currently active client")
+        self.assertContains(response, "archive the client")
+
     def test_client_selector_shows_name_then_chart_id(self):
         self.assertEqual(str(self.person), f"Jordan Taylor (Jordan) — {self.person.client_code}")
 

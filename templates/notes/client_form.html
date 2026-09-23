@@ -12,7 +12,15 @@
   <div class="field">{{ form.date_of_birth.label_tag }}{{ form.date_of_birth }}{{ form.date_of_birth.errors }}</div>
   <div class="field">{{ form.pronouns.label_tag }}{{ form.pronouns }}{{ form.pronouns.errors }}</div>
   <div class="field">{{ form.diagnosis_lookup.label_tag }}{{ form.diagnosis_lookup }}{{ form.diagnosis_lookup.errors }}{{ form.diagnosis_code }}{{ form.diagnosis_description }}<p class="hint">This becomes the primary diagnosis on new session notes.</p></div>
-  <div class="field checkbox-field">{{ form.active }}{{ form.active.label_tag }}{{ form.active.errors }}</div>
+  {% if form.instance.pk %}
+    <div class="field checkbox-field-wrap">
+      <div class="checkbox-field">{{ form.active }}<label for="{{ form.active.id_for_label }}">Currently active client</label></div>
+      <p class="hint">Clear this to archive the client. Existing records will not be deleted.</p>
+      {{ form.active.errors }}
+    </div>
+  {% else %}
+    <input type="hidden" name="active" value="on">
+  {% endif %}
   <datalist id="diagnosis-options">{% for item in diagnosis_options %}<option value="{{ item.code }} — {{ item.description }}"></option>{% endfor %}</datalist>
   <div class="actions"><button class="button primary" type="submit">Save</button><a class="button secondary" href="{% url 'client_list' %}">Cancel</a></div>
 </form>
