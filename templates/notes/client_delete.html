@@ -9,11 +9,12 @@
     <div class="message error">This client has {{ note_count }} session note{{ note_count|pluralize }}. The client cannot be deleted until those notes have been printed and deleted or otherwise handled according to practice policy.</div>
     <a class="button secondary" href="{% url 'client_list' %}">Return to clients</a>
   {% else %}
-    <p>This permanently removes the client profile and cannot be undone. Type <strong>DELETE</strong> to confirm.</p>
-    <form method="post" class="stack">{% csrf_token %}
-      <label for="confirmation">Confirmation</label>
-      <input id="confirmation" name="confirmation" autocomplete="off" required>
-      <button class="button danger" type="submit">Permanently delete client</button>
+    <p>This permanently removes the client profile. Two confirmations are required; canceling either keeps it.</p>
+    <form method="post" class="stack" data-double-delete data-record="{{ client }}">{% csrf_token %}
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="confirmation" value="confirmed">
+      <button class="button danger" type="submit" data-delete-submit disabled>Permanently delete client</button>
+      <noscript>Enable JavaScript to use the two confirmation dialogs.</noscript>
       <a class="button secondary" href="{% url 'client_list' %}">Cancel</a>
     </form>
   {% endif %}

@@ -1,6 +1,9 @@
 import secrets
+import json
 from django.db import models
 from .crypto import decrypt, encrypt
+
+NOTE_FORMATS = [("soap", "SOAP"), ("structured", "Structured progress note")]
 
 
 def generate_client_code():
@@ -21,6 +24,7 @@ class EncryptedTextField(models.TextField):
 
 
 class PracticeProfile(models.Model):
+    default_note_format = models.CharField(max_length=20, choices=NOTE_FORMATS, default="structured")
     PALETTE_CHOICES = [
         ("default", "Default"),
         ("dreamland", "Dreamland"),
@@ -97,6 +101,13 @@ class Snippet(models.Model):
         return f"{self.section}: {self.label}"
 
 class ProgressNote(models.Model):
+    note_format = models.CharField(max_length=20, choices=NOTE_FORMATS, default="soap")
+    structured_data = EncryptedTextField(blank=True)
+
+    @property
+    def structured_values(self):
+        return json.loads(self.structured_data or "{}")
+
     MODALITY_CHOICES = [
         ("in_person", "In person"),
         ("telehealth", "Telehealth"),

@@ -3,7 +3,7 @@
 {% block content %}
 <div class="preview-actions no-print"><a class="button secondary" href="{% url 'note_edit' note.pk %}">Edit</a><button class="button primary" id="print-note">Print note</button></div>
 <article class="printed-note">
-  <header class="note-header"><div><p class="eyebrow">Clinical progress note</p><h1>SOAP Note</h1>{% if practice_profile.practice_name %}<strong>{{ practice_profile.practice_name }}</strong>{% endif %}</div><div class="provider"><strong>{{ provider_name }}{% if provider_credentials %}, {{ provider_credentials }}{% endif %}</strong>{% if practice_profile.license_number %}<small>License {{ practice_profile.license_number }}</small>{% endif %}{% if practice_profile.address %}<small>{{ practice_profile.address|linebreaksbr }}</small>{% endif %}{% if practice_profile.phone or practice_profile.email %}<small>{{ practice_profile.phone }}{% if practice_profile.phone and practice_profile.email %} · {% endif %}{{ practice_profile.email }}</small>{% endif %}{% if practice_profile.fax %}<small>Fax {{ practice_profile.fax }}</small>{% endif %}</div></header>
+  <header class="note-header"><div><p class="eyebrow">Clinical progress note</p><h1>{{ note.get_note_format_display }}</h1>{% if practice_profile.practice_name %}<strong>{{ practice_profile.practice_name }}</strong>{% endif %}</div><div class="provider"><strong>{{ provider_name }}{% if provider_credentials %}, {{ provider_credentials }}{% endif %}</strong>{% if practice_profile.license_number %}<small>License {{ practice_profile.license_number }}</small>{% endif %}{% if practice_profile.address %}<small>{{ practice_profile.address|linebreaksbr }}</small>{% endif %}{% if practice_profile.phone or practice_profile.email %}<small>{{ practice_profile.phone }}{% if practice_profile.phone and practice_profile.email %} · {% endif %}{{ practice_profile.email }}</small>{% endif %}{% if practice_profile.fax %}<small>Fax {{ practice_profile.fax }}</small>{% endif %}</div></header>
   <section class="note-meta">
     <div><span>Client</span><strong>{{ note.client.record_name|default:note.client.preferred_name|default:"Unnamed client" }}</strong></div>
     <div><span>Chart ID</span><strong>{{ note.client.client_code }}</strong></div>
@@ -16,15 +16,19 @@
     <div class="wide"><span>Diagnosis</span><strong>{{ note.diagnosis_code }}{% if note.diagnosis_description %} — {{ note.diagnosis_description }}{% endif %}</strong></div>
     {% if note.additional_diagnosis_code %}<div class="wide"><span>Additional diagnosis</span><strong>{{ note.additional_diagnosis_code }}{% if note.additional_diagnosis_description %} — {{ note.additional_diagnosis_description }}{% endif %}</strong></div>{% endif %}
   </section>
+  {% if note.note_format == 'structured' %}
+    {% for title, rows in structured_sections %}<section class="note-section structured-print"><h2>{{ title }}</h2>{% for label, value in rows %}{% if label %}<p><strong>{{ label }}:</strong> {{ value|linebreaksbr }}</p>{% else %}<hr>{% endif %}{% endfor %}</section>{% endfor %}
+  {% else %}
   <section class="note-section"><h2><span>S</span> Subjective</h2><p>{{ note.subjective|linebreaksbr }}</p></section>
   <section class="note-section"><h2><span>O</span> Objective</h2><p>{{ note.objective|linebreaksbr }}</p></section>
   <section class="note-section"><h2><span>A</span> Assessment</h2><p>{{ note.assessment|linebreaksbr }}</p></section>
   <section class="note-section"><h2><span>P</span> Plan</h2><p>{{ note.plan|linebreaksbr }}</p></section>
   {% if note.treatment_progress %}<section class="note-section compact"><h2>Treatment-plan progress</h2><p>{{ note.treatment_progress|linebreaksbr }}</p></section>{% endif %}
   {% if note.risk_assessment %}<section class="note-section compact"><h2>Risk assessment</h2><p>{{ note.risk_assessment|linebreaksbr }}</p></section>{% endif %}
+  {% endif %}
   <footer class="signature"><div><span>Provider signature</span><div class="signature-line"></div><strong>{{ provider_name }}{% if provider_credentials %}, {{ provider_credentials }}{% endif %}</strong>{% if practice_profile.npi %}<small>NPI {{ practice_profile.npi }}</small>{% endif %}</div><div><span>Date signed</span><div class="signature-line"></div></div></footer>
 </article>
 <dialog id="print-confirm-dialog">
-  <form method="post" action="{% url 'print_confirmed' note.pk %}" class="stack">{% csrf_token %}<h2>Did the note print successfully?</h2><p>Only continue if the complete note is visible on paper. This does not delete the electronic copy yet.</p><button class="button danger" type="submit">Yes, continue to deletion</button><button class="button secondary" type="button" data-close-dialog>No, keep the note</button></form>
+  <form method="post" action="{% url 'print_confirmed' note.pk %}" class="stack">{% csrf_token %}<h2>Printed successfully and ready to delete?</h2><p>Only click OK if the complete note is on paper and you want to delete the electronic working copy. A final confirmation follows.</p><button class="button danger" type="submit">OK</button><button class="button secondary" type="button" data-close-dialog>Cancel</button></form>
 </dialog>
 {% endblock %}

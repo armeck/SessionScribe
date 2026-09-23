@@ -10,7 +10,7 @@ class PracticeProfileForm(forms.ModelForm):
     class Meta:
         model = PracticeProfile
         fields = [
-            "palette", "practice_name", "address", "phone", "email", "fax", "clinician_name",
+            "palette", "default_note_format", "practice_name", "address", "phone", "email", "fax", "clinician_name",
             "credentials", "license_number", "npi",
         ]
         labels = {
@@ -69,8 +69,9 @@ class ClientForm(forms.ModelForm):
         return cleaned
 
 class ProgressNoteForm(forms.ModelForm):
-    DURATION_CHOICES = [("30", "30 minutes"), ("60", "1 hour"), ("90", "1.5 hours")]
+    DURATION_CHOICES = [("30", "30 minutes"), ("60", "1 hour"), ("90", "1.5 hours"), ("custom", "Custom minutes")]
     duration_minutes = forms.ChoiceField(choices=DURATION_CHOICES, initial="60", label="Duration")
+    custom_minutes = forms.IntegerField(required=False, min_value=1, max_value=1439, label="Custom duration (minutes)")
     end_time = forms.TimeField(required=False, widget=forms.HiddenInput())
     diagnosis_lookup = forms.CharField(
         label="Primary diagnosis",
@@ -89,7 +90,7 @@ class ProgressNoteForm(forms.ModelForm):
     class Meta:
         model = ProgressNote
         fields = [
-            "client", "service_date", "start_time", "end_time", "modality", "service_type",
+            "note_format", "client", "service_date", "start_time", "end_time", "modality", "service_type",
             "diagnosis_code", "diagnosis_description", "additional_diagnosis_code", "additional_diagnosis_description", "subjective", "objective", "assessment",
             "plan", "treatment_progress", "risk_assessment",
         ]
@@ -106,6 +107,14 @@ class ProgressNoteForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        from django.db.models import Q
+        self.fields["client"].queryset = Client.objects.filter(Q(active=True) | Q(pk=self.instance.client_id))
+        if self.instance.pk:
+            self.fields["note_format"].disabled = True
+        mode = self.instance.note_format if self.instance.pk else (self.data.get("note_format") if self.is_bound else self.initial.get("note_format", "soap"))
+        if mode == "structured":
+            for name in ("subjective", "objective", "assessment", "plan"):
+                self.fields[name].required = False
         code = self.initial.get("diagnosis_code") or getattr(self.instance, "diagnosis_code", "")
         description = self.initial.get("diagnosis_description") or getattr(self.instance, "diagnosis_description", "")
         self.fields["diagnosis_lookup"].initial = diagnosis_label(code, description)
@@ -120,11 +129,18 @@ class ProgressNoteForm(forms.ModelForm):
             minutes = int((end - start).total_seconds() // 60)
             if str(minutes) in dict(self.DURATION_CHOICES):
                 self.fields["duration_minutes"].initial = str(minutes)
+            else:
+                self.fields["duration_minutes"].initial = "custom"
+                self.fields["custom_minutes"].initial = minutes
 
     def clean(self):
         cleaned = super().clean()
         start = cleaned.get("start_time")
         duration = cleaned.get("duration_minutes")
+        if duration == "custom":
+            duration = cleaned.get("custom_minutes")
+            if not duration:
+                self.add_error("custom_minutes", "Enter the actual session duration.")
         if start and duration:
             start_dt = datetime.combine(cleaned.get("service_date") or datetime.today().date(), start)
             cleaned["end_time"] = (start_dt + timedelta(minutes=int(duration))).time()

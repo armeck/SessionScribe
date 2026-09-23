@@ -1,4 +1,5 @@
 import secrets
+import json
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
@@ -11,6 +12,7 @@ from django.views.decorators.http import require_POST
 from .forms import ClientForm, PracticeProfileForm, ProgressNoteForm, SnippetForm
 from .icd10 import behavioral_diagnoses, diagnosis_label
 from .models import Client, PracticeProfile, ProgressNote, Snippet
+from .structured import StructuredForm, row_formsets, print_sections
 
 def health(request):
     return HttpResponse("ok", content_type="text/plain")
@@ -76,40 +78,60 @@ def client_delete(request, pk):
         if note_count:
             messages.error(request, "This client still has session notes and cannot be deleted.")
             return redirect("client_delete", pk=pk)
-        if request.POST.get("confirmation") != "DELETE":
-            messages.error(request, "Type DELETE exactly. The client was not deleted.")
+        expected = request.session.get(f"delete_client_{pk}")
+        if not expected or not secrets.compare_digest(request.POST.get("token", ""), expected) or request.POST.get("confirmation") != "confirmed":
+            messages.error(request, "Deletion was not confirmed. The client was not deleted.")
         else:
             display_name = client.record_name or client.preferred_name or client.client_code
             client.delete()
+            request.session.pop(f"delete_client_{pk}", None)
             messages.success(request, f"{display_name} was permanently deleted.")
             return redirect("client_list")
-    return render(request, "notes/client_delete.html", {"client": client, "note_count": note_count})
+    token = secrets.token_urlsafe(24)
+    request.session[f"delete_client_{pk}"] = token
+    return render(request, "notes/client_delete.html", {"client": client, "note_count": note_count, "token": token})
 
 @login_required
 def note_edit(request, pk=None):
     note = get_object_or_404(ProgressNote, pk=pk) if pk else None
-    initial = {}
+    initial = {"note_format": PracticeProfile.load().default_note_format} if not note else {}
     client_id = request.GET.get("client")
     if not note and client_id:
         client = get_object_or_404(Client, pk=client_id)
         initial.update(client=client, diagnosis_code=client.diagnosis_code, diagnosis_description=client.diagnosis_description)
     form = ProgressNoteForm(request.POST or None, instance=note, initial=initial)
-    if request.method == "POST" and form.is_valid():
-        obj = form.save()
-        messages.success(request, "Draft saved.")
-        return redirect("note_preview", pk=obj.pk)
+    mode = note.note_format if note else request.POST.get("note_format", initial.get("note_format"))
+    values = note.structured_values if note else {}
+    structured = StructuredForm(request.POST if request.method == "POST" and mode == "structured" else None, initial=values, prefix="structured")
+    rows = row_formsets(request.POST if request.method == "POST" and mode == "structured" else None, values)
+    if request.method == "POST":
+        valid = form.is_valid()
+        if mode == "structured":
+            valid = structured.is_valid() and valid
+            for _, _, formset in rows:
+                valid = formset.is_valid() and valid
+        if valid:
+            obj = form.save(commit=False)
+            if mode == "structured":
+                payload = dict(structured.cleaned_data)
+                for key, _, formset in rows:
+                    payload[key] = [{k: v for k, v in row.items() if k != "DELETE"} for row in formset.cleaned_data if row and not row.get("DELETE")]
+                obj.structured_data = json.dumps(payload)
+            obj.save()
+            messages.success(request, "Draft saved.")
+            return redirect("note_preview", pk=obj.pk)
     snippets = {section: list(Snippet.objects.filter(active=True, section=section)) for section in "SOAP"}
     client_diagnoses = {
         str(client.pk): {"code": client.diagnosis_code, "description": client.diagnosis_description,
                          "label": diagnosis_label(client.diagnosis_code, client.diagnosis_description)}
         for client in Client.objects.filter(active=True)
     }
-    return render(request, "notes/note_form.html", {"form": form, "note": note, "snippets": snippets, "diagnosis_options": behavioral_diagnoses(), "client_diagnoses": client_diagnoses})
+    return render(request, "notes/note_form.html", {"form": form, "note": note, "snippets": snippets, "diagnosis_options": behavioral_diagnoses(), "client_diagnoses": client_diagnoses, "structured": structured, "row_groups": rows})
 
 @login_required
 def note_preview(request, pk):
     note = get_object_or_404(ProgressNote, pk=pk)
-    return render(request, "notes/note_preview.html", {"note": note})
+    return render(request, "notes/note_preview.html", {"note": note, "structured_sections": print_sections(note.structured_values) if note.note_format == "structured" else []})
 
 @login_required
 @require_POST
@@ -130,8 +152,8 @@ def note_delete(request, pk):
     if not expected or not secrets.compare_digest(request.POST.get("token", ""), expected):
         messages.error(request, "Deletion confirmation expired. The note was not deleted.")
         return redirect("note_preview", pk=pk)
-    if request.POST.get("confirmation") != "DELETE":
-        messages.error(request, "Type DELETE exactly. The note was not deleted.")
+    if request.POST.get("confirmation") != "confirmed":
+        messages.error(request, "Deletion was not confirmed. The note was not deleted.")
         return render(request, "notes/delete_confirm.html", {"note": note, "token": expected})
     note.delete()
     request.session.pop(f"delete_note_{pk}", None)

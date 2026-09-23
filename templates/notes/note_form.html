@@ -1,13 +1,15 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">SOAP progress note</p><h1>{% if note %}Edit note{% else %}New session{% endif %}</h1></div></div>
+<div class="page-heading"><div><p class="eyebrow">Clinical progress note</p><h1>{% if note %}Edit note{% else %}New session{% endif %}</h1></div></div>
 <form method="post" class="stack note-editor">{% csrf_token %}
   {% if form.non_field_errors %}<div class="message error">{{ form.non_field_errors }}</div>{% endif %}
   <section class="card"><h2>Session details</h2><div class="form-grid">
+    <div class="field field-client">{{ form.note_format.label_tag }}{{ form.note_format }}{{ form.note_format.errors }}</div>
     <div class="field field-client">{{ form.client.label_tag }}{{ form.client }}{{ form.client.errors }}</div>
     <div class="field">{{ form.service_date.label_tag }}{{ form.service_date }}{{ form.service_date.errors }}</div>
     <div class="field">{{ form.start_time.label_tag }}{{ form.start_time }}{{ form.start_time.errors }}</div>
     <div class="field">{{ form.duration_minutes.label_tag }}{{ form.duration_minutes }}{{ form.duration_minutes.errors }}{{ form.end_time }}<p class="hint">Ends at <output id="calculated-end-time">after selecting a start time</output></p>{{ form.end_time.errors }}</div>
+    <div class="field" id="custom-duration-field">{{ form.custom_minutes.label_tag }}{{ form.custom_minutes }}{{ form.custom_minutes.errors }}</div>
     <div class="field">{{ form.modality.label_tag }}{{ form.modality }}{{ form.modality.errors }}</div>
     <div class="field">{{ form.service_type.label_tag }}{{ form.service_type }}{{ form.service_type.errors }}</div>
     <div class="field field-diagnosis_description">{{ form.diagnosis_lookup.label_tag }}{{ form.diagnosis_lookup }}{{ form.diagnosis_lookup.errors }}{{ form.diagnosis_code }}{{ form.diagnosis_description }}<p class="hint">Primary diagnosis from the client profile; it can be changed for this note.</p></div>
@@ -15,11 +17,36 @@
   </div></section>
   <datalist id="diagnosis-options">{% for item in diagnosis_options %}<option value="{{ item.code }} — {{ item.description }}"></option>{% endfor %}</datalist>
   {{ client_diagnoses|json_script:"client-diagnoses" }}
+  <div id="structured-editor" class="stack">
+    <p class="hint">Document only what was assessed or discussed. Blank fields are not clinical findings. CPT and symptom changes are clinician-entered, not calculated.</p>
+    {% for key, title, formset in row_groups %}
+    <section class="card repeat-group" data-prefix="{{ key }}"><h2>{{ title }}</h2>
+      {% if key == 'symptoms' %}<p>Severity: 0 = not a problem, 5 = distressing / limiting, 10 = severe distress / disruption. This is not a risk score.</p>{% endif %}
+      {{ formset.management_form }}{{ formset.non_form_errors }}
+      <div class="repeat-rows">{% for row in formset %}<div class="repeat-row">{{ row.as_p }}</div>{% endfor %}</div>
+      <template><div class="repeat-row">{{ formset.empty_form.as_p }}</div></template>
+      {% if key == 'topics' or key == 'interventions' %}
+      <div class="snippets">{% for value, label in formset.empty_form.category.field.choices %}<button type="button" class="category-chip snippet" data-category="{{ value }}" aria-pressed="false">{{ label }}</button>{% endfor %}</div>
+      {% else %}<button type="button" class="button secondary" data-add-row>Add entry</button>{% endif %}
+    </section>{% endfor %}
+    {% for title, fields in structured.sections %}<section class="card"><h2>{{ title }}</h2><div class="form-grid">
+      {% for field in fields %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}
+        <div class="snippets">
+        {% if field.name == 'response' %}{% for item in snippets.O %}<button type="button" class="snippet" data-target="{{ field.id_for_label }}" data-content="{{ item.content|escape }}">+ {{ item.label }}</button>{% endfor %}{% endif %}
+        {% if field.name == 'clinical_assessment' %}{% for item in snippets.A %}<button type="button" class="snippet" data-target="{{ field.id_for_label }}" data-content="{{ item.content|escape }}">+ {{ item.label }}</button>{% endfor %}{% endif %}
+        {% if field.name == 'observations' %}{% for item in snippets.S %}<button type="button" class="snippet" data-target="{{ field.id_for_label }}" data-content="{{ item.content|escape }}">+ {{ item.label }}</button>{% endfor %}{% endif %}
+        {% if field.name == 'homework' %}{% for item in snippets.P %}<button type="button" class="snippet" data-target="{{ field.id_for_label }}" data-content="{{ item.content|escape }}">+ {{ item.label }}</button>{% endfor %}{% endif %}
+        </div>
+      </div>{% endfor %}
+    </div></section>{% endfor %}
+  </div>
+  <div id="soap-editor" class="stack">
   <section class="soap-card subject"><div class="soap-marker">S</div><div class="soap-body"><h2>Subjective</h2><p class="hint">Client-reported concerns, symptoms, and experience.</p>{{ form.subjective }}{{ form.subjective.errors }}<div class="snippets">{% for item in snippets.S %}<button type="button" class="snippet" data-target="id_subjective" data-content="{{ item.content|escape }}">+ {{ item.label }}</button>{% endfor %}</div></div></section>
   <section class="soap-card objective"><div class="soap-marker">O</div><div class="soap-body"><h2>Objective</h2><p class="hint">Observable presentation, behavior, and interventions.</p>{{ form.objective }}{{ form.objective.errors }}<div class="snippets">{% for item in snippets.O %}<button type="button" class="snippet" data-target="id_objective" data-content="{{ item.content|escape }}">+ {{ item.label }}</button>{% endfor %}</div></div></section>
   <section class="soap-card assessment"><div class="soap-marker">A</div><div class="soap-body"><h2>Assessment</h2><p class="hint">Clinical assessment, response, and medical necessity.</p>{{ form.assessment }}{{ form.assessment.errors }}<div class="snippets">{% for item in snippets.A %}<button type="button" class="snippet" data-target="id_assessment" data-content="{{ item.content|escape }}">+ {{ item.label }}</button>{% endfor %}</div></div></section>
   <section class="soap-card plan"><div class="soap-marker">P</div><div class="soap-body"><h2>Plan</h2><p class="hint">Next steps, homework, frequency, and follow-up.</p>{{ form.plan }}{{ form.plan.errors }}<div class="snippets">{% for item in snippets.P %}<button type="button" class="snippet" data-target="id_plan" data-content="{{ item.content|escape }}">+ {{ item.label }}</button>{% endfor %}</div></div></section>
   <section class="card"><h2>Audit support</h2><div class="form-grid"><div class="field">{{ form.treatment_progress.label_tag }}{{ form.treatment_progress }}{{ form.treatment_progress.errors }}</div><div class="field">{{ form.risk_assessment.label_tag }}{{ form.risk_assessment }}{{ form.risk_assessment.errors }}</div></div></section>
+  </div>
   <div class="sticky-actions"><button class="button primary" type="submit">Save and preview</button><a class="button secondary" href="{% url 'dashboard' %}">Cancel</a></div>
 </form>
 {% endblock %}

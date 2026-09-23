@@ -3,8 +3,15 @@
 <section class="danger-card">
   <p class="eyebrow">Final confirmation</p><h1>Permanently delete the working copy?</h1>
   <p>The printed note for <strong>{{ note.client.client_code }}</strong> dated <strong>{{ note.service_date }}</strong> should now be placed in the official physical file.</p>
-  <p>This deletion cannot be undone. Type <strong>DELETE</strong> to confirm.</p>
-  <form method="post" action="{% url 'note_delete' note.pk %}" class="stack">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><label for="confirmation">Confirmation</label><input id="confirmation" name="confirmation" autocomplete="off" required><button class="button danger" type="submit">Permanently delete electronic copy</button><a class="button secondary" href="{% url 'note_preview' note.pk %}">Keep electronic copy</a></form>
+  <p>Deletion cannot be undone from the app. Backups are not erased.</p>
+  <button type="button" class="button danger" data-open-final>Confirm deletion</button>
+  <a class="button secondary" href="{% url 'note_preview' note.pk %}">Keep electronic copy</a>
+  <dialog id="final-delete-dialog" data-auto-open>
+    <form method="post" action="{% url 'note_delete' note.pk %}" class="stack">{% csrf_token %}
+      <h2>Final confirmation</h2><p>Permanently delete this note for {{ note.client }} dated {{ note.service_date }}? This cannot be undone.</p>
+      <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="confirmation" value="confirmed">
+      <button class="button danger" type="submit">OK</button><a class="button secondary" href="{% url 'note_preview' note.pk %}" autofocus>Cancel</a>
+    </form>
+  </dialog>
 </section>
 {% endblock %}
-

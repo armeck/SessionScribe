@@ -39,6 +39,7 @@ class SessionScribeTests(TestCase):
     def test_note_form_generates_end_time_from_duration(self):
         from .forms import ProgressNoteForm
         data = {
+            "note_format": "soap",
             "client": self.person.pk, "service_date": "2026-09-22", "start_time": "23:45",
             "duration_minutes": "90", "modality": "in_person", "service_type": "individual",
             "diagnosis_lookup": "F41.1 — Generalized anxiety disorder",
@@ -55,6 +56,7 @@ class SessionScribeTests(TestCase):
     def test_note_form_saves_optional_additional_diagnosis(self):
         from .forms import ProgressNoteForm
         data = {
+            "note_format": "soap",
             "client": self.person.pk, "service_date": "2026-09-22", "start_time": "10:00",
             "duration_minutes": "60", "modality": "in_person", "service_type": "individual",
             "diagnosis_lookup": "F41.1 — Generalized anxiety disorder",
@@ -111,7 +113,9 @@ class SessionScribeTests(TestCase):
 
     def test_empty_client_can_be_deleted_with_confirmation(self):
         empty_client = Client.objects.create(record_name="Delete Me")
-        response = self.client.post(reverse("client_delete", args=[empty_client.pk]), {"confirmation": "DELETE"})
+        self.client.get(reverse("client_delete", args=[empty_client.pk]))
+        token = self.client.session[f"delete_client_{empty_client.pk}"]
+        response = self.client.post(reverse("client_delete", args=[empty_client.pk]), {"confirmation": "confirmed", "token": token})
         self.assertRedirects(response, reverse("client_list"))
         self.assertFalse(Client.objects.filter(pk=empty_client.pk).exists())
 
@@ -120,14 +124,14 @@ class SessionScribeTests(TestCase):
         self.client.post(reverse("client_delete", args=[self.person.pk]), {"confirmation": "DELETE"})
         self.assertTrue(Client.objects.filter(pk=self.person.pk).exists())
 
-    def test_deletion_requires_print_confirmation_and_exact_word(self):
+    def test_deletion_requires_print_confirmation_and_final_confirmation(self):
         note = self.make_note()
         response = self.client.post(reverse("print_confirmed", args=[note.pk]))
         self.assertEqual(response.status_code, 200)
         token = self.client.session[f"delete_note_{note.pk}"]
         self.client.post(reverse("note_delete", args=[note.pk]), {"token": token, "confirmation": "delete"})
         self.assertTrue(ProgressNote.objects.filter(pk=note.pk).exists())
-        self.client.post(reverse("note_delete", args=[note.pk]), {"token": token, "confirmation": "DELETE"})
+        self.client.post(reverse("note_delete", args=[note.pk]), {"token": token, "confirmation": "confirmed"})
         self.assertFalse(ProgressNote.objects.filter(pk=note.pk).exists())
 
     def test_snippet_page_groups_sections_in_soap_order(self):
@@ -141,6 +145,7 @@ class SessionScribeTests(TestCase):
     def test_admin_page_saves_practice_profile(self):
         response = self.client.post(reverse("admin_settings"), {
             "action": "profile", "profile-palette": "dreamland", "profile-practice_name": "Example Counseling",
+            "profile-default_note_format": "structured",
             "profile-address": "100 Main St\nWarner Robins, GA 31088", "profile-phone": "478-555-0100",
             "profile-email": "office@example.com", "profile-fax": "", "profile-clinician_name": "Jordan Clinician",
             "profile-credentials": "LPC", "profile-license_number": "LPC012345", "profile-npi": "1234567890",
@@ -162,3 +167,86 @@ class SessionScribeTests(TestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("a-different-secure-test-password"))
         self.assertEqual(self.client.get(reverse("admin_settings")).status_code, 200)
+
+    def structured_payload(self):
+        data = {"note_format": "structured", "client": self.person.pk, "service_date": "2026-09-23",
+                "start_time": "10:00", "duration_minutes": "custom", "custom_minutes": "53",
+                "modality": "in_person", "service_type": "individual", "diagnosis_lookup": "F41.1",
+                "structured-response": "Unique private response", "structured-mood": "Anxious"}
+        for prefix in ("topics", "goals", "interventions", "symptoms"):
+            data.update({f"{prefix}-TOTAL_FORMS": "0", f"{prefix}-INITIAL_FORMS": "0"})
+        return data
+
+    def test_structured_roundtrip_encryption_and_print(self):
+        data = self.structured_payload()
+        data.update({"goals-TOTAL_FORMS": "1", "goals-0-goal": "Practice coping", "goals-0-outcome": "Practiced",
+                     "symptoms-TOTAL_FORMS": "1", "symptoms-0-symptom": "Worry", "symptoms-0-severity": "0"})
+        response = self.client.post(reverse("note_new"), data)
+        self.assertEqual(response.status_code, 302)
+        note = ProgressNote.objects.get()
+        self.assertEqual(note.note_format, "structured")
+        self.assertEqual(note.duration_minutes, 53)
+        self.assertEqual(note.structured_values["symptoms"][0]["severity"], 0)
+        self.assertEqual(note.structured_values["goals"][0]["outcome"], "Practiced")
+        with self.connection.cursor() as cursor:
+            cursor.execute("SELECT structured_data FROM notes_progressnote WHERE id=%s", [note.pk])
+            self.assertNotIn("Unique private response", cursor.fetchone()[0])
+        preview = self.client.get(reverse("note_preview", args=[note.pk]))
+        self.assertContains(preview, "Unique private response")
+        self.assertContains(preview, "Practice coping")
+        edit = self.client.get(reverse("note_edit", args=[note.pk]))
+        self.assertContains(edit, "Unique private response")
+        self.assertEqual(edit.context["form"].fields["custom_minutes"].initial, 53)
+
+    def test_new_format_default_and_legacy_note_preservation(self):
+        response = self.client.get(reverse("note_new"))
+        self.assertEqual(response.context["form"].initial["note_format"], "structured")
+        note = self.make_note()
+        response = self.client.get(reverse("note_edit", args=[note.pk]))
+        self.assertEqual(response.context["form"]["note_format"].value(), "soap")
+        self.assertEqual(response.context["form"]["duration_minutes"].value(), "custom")
+        self.assertContains(self.client.get(reverse("note_preview", args=[note.pk])), "Client report")
+
+    def test_blank_findings_remain_blank(self):
+        from .structured import StructuredForm
+        form = StructuredForm({})
+        self.assertTrue(form.is_valid())
+        self.assertTrue(all(value == "" for value in form.cleaned_data.values()))
+
+    def test_changed_plan_requires_rationale(self):
+        data = self.structured_payload()
+        data["structured-plan_change"] = "Changed"
+        response = self.client.post(reverse("note_new"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Describe the change")
+        self.assertEqual(ProgressNote.objects.count(), 0)
+
+    def test_invalid_severity_and_missing_management_rejected(self):
+        data = self.structured_payload()
+        data.update({"symptoms-TOTAL_FORMS": "1", "symptoms-0-symptom": "Worry", "symptoms-0-severity": "11"})
+        self.assertEqual(self.client.post(reverse("note_new"), data).status_code, 200)
+        del data["goals-TOTAL_FORMS"]
+        self.assertEqual(self.client.post(reverse("note_new"), data).status_code, 200)
+        self.assertEqual(ProgressNote.objects.count(), 0)
+
+    def test_deleted_rows_not_persisted(self):
+        data = self.structured_payload()
+        data.update({"topics-TOTAL_FORMS": "1", "topics-0-category": "Work", "topics-0-notes": "Removed", "topics-0-DELETE": "on"})
+        self.assertEqual(self.client.post(reverse("note_new"), data).status_code, 302)
+        self.assertEqual(ProgressNote.objects.get().structured_values["topics"], [])
+
+    def test_delete_without_token_or_final_confirmation_keeps_records(self):
+        note = self.make_note()
+        self.client.post(reverse("note_delete", args=[note.pk]), {"confirmation": "confirmed"})
+        self.assertTrue(ProgressNote.objects.filter(pk=note.pk).exists())
+        empty = Client.objects.create(record_name="Keep me")
+        self.client.post(reverse("client_delete", args=[empty.pk]), {"confirmation": "confirmed"})
+        self.assertTrue(Client.objects.filter(pk=empty.pk).exists())
+
+    def test_inactive_client_excluded_from_new_notes_but_edit_allowed(self):
+        from .forms import ProgressNoteForm
+        note = self.make_note()
+        self.person.active = False
+        self.person.save()
+        self.assertNotIn(self.person, ProgressNoteForm().fields["client"].queryset)
+        self.assertIn(self.person, ProgressNoteForm(instance=note).fields["client"].queryset)
