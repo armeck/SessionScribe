@@ -2,11 +2,35 @@ document.addEventListener("click", (event) => {
   const snippet = event.target.closest(".snippet");
   if (snippet) {
     const target = document.getElementById(snippet.dataset.target);
-    const separator = target.value.trim() ? " " : "";
-    target.value = `${target.value.trim()}${separator}${snippet.dataset.content}`;
+    const content = snippet.dataset.content;
+    const snippetStart = target.value.indexOf(content);
+    if (snippetStart >= 0) {
+      const before = target.value.slice(0, snippetStart).trimEnd();
+      const after = target.value.slice(snippetStart + content.length).trimStart();
+      target.value = `${before}${before && after ? " " : ""}${after}`;
+      setSnippetState(snippet, false);
+    } else {
+      const separator = target.value.trim() ? " " : "";
+      target.value = `${target.value.trim()}${separator}${content}`;
+      setSnippetState(snippet, true);
+    }
+    target.dispatchEvent(new Event("input", {bubbles: true}));
     target.focus();
   }
   if (event.target.matches("[data-close-dialog]")) event.target.closest("dialog").close();
+});
+
+function setSnippetState(snippet, selected) {
+  snippet.classList.toggle("selected", selected);
+  snippet.setAttribute("aria-pressed", String(selected));
+  const prefix = selected ? "− " : "+ ";
+  snippet.textContent = `${prefix}${snippet.dataset.label}`;
+}
+
+document.querySelectorAll(".snippet").forEach((snippet) => {
+  const target = document.getElementById(snippet.dataset.target);
+  snippet.dataset.label = snippet.textContent.replace(/^\s*[+−]\s*/, "").trim();
+  setSnippetState(snippet, Boolean(target && target.value.includes(snippet.dataset.content)));
 });
 
 const printButton = document.getElementById("print-note");
