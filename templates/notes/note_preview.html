@@ -29,6 +29,6 @@
   <footer class="signature"><div><span>Provider signature</span><div class="signature-line"></div><strong>{{ provider_name }}{% if provider_credentials %}, {{ provider_credentials }}{% endif %}</strong>{% if practice_profile.npi %}<small>NPI {{ practice_profile.npi }}</small>{% endif %}</div><div><span>Date signed</span><div class="signature-line"></div></div></footer>
 </article>
 <dialog id="print-confirm-dialog">
-  <form method="post" action="{% url 'print_confirmed' note.pk %}" class="stack">{% csrf_token %}<h2>Printed successfully and ready to delete?</h2><p>Only click OK if the complete note is on paper and you want to delete the electronic working copy. A final confirmation follows.</p><button class="button danger" type="submit">OK</button><button class="button secondary" type="button" data-close-dialog>Cancel</button></form>
+  <form method="post" action="{% url 'print_confirmed' note.pk %}" class="stack">{% csrf_token %}<h2>Printed successfully and ready to delete?</h2><p>Only click OK if the complete note is on paper and you want to delete the electronic working copy. A final confirmation follows.</p><div class="modal-actions"><button class="button danger" type="submit">OK</button><button class="button secondary" type="button" data-close-dialog>Cancel</button></div></form>
 </dialog>
 {% endblock %}

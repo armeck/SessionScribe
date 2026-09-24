@@ -10,7 +10,7 @@
     <form method="post" action="{% url 'note_delete' note.pk %}" class="stack">{% csrf_token %}
       <h2>Final confirmation</h2><p>Permanently delete this note for {{ note.client }} dated {{ note.service_date }}? This cannot be undone.</p>
       <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="confirmation" value="confirmed">
-      <button class="button danger" type="submit">OK</button><a class="button secondary" href="{% url 'note_preview' note.pk %}" autofocus>Cancel</a>
+      <div class="modal-actions"><button class="button danger" type="submit">OK</button><a class="button secondary" href="{% url 'note_preview' note.pk %}" autofocus>Cancel</a></div>
     </form>
   </dialog>
 </section>
