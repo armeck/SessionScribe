@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth import update_session_auth_hash
 from django.conf import settings
-from django.http import HttpResponse
+from django.http import HttpResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -13,15 +13,32 @@ from .forms import ClientForm, PracticeProfileForm, ProgressNoteForm, SnippetFor
 from .icd10 import behavioral_diagnoses, diagnosis_label
 from .models import Client, PracticeProfile, ProgressNote, Snippet
 from .structured import StructuredForm, row_formsets, print_sections
+from .display_names import client_names
 
 def health(request):
     return HttpResponse("ok", content_type="text/plain")
 
 @login_required
 def dashboard(request):
+    if "draft" in request.GET:
+        try:
+            draft_id = int(request.GET["draft"])
+        except (ValueError, TypeError):
+            raise Http404("Choose a draft note.")
+        note = get_object_or_404(ProgressNote, pk=draft_id, status="draft")
+        return redirect("note_preview", pk=note.pk)
+    clients = list(Client.objects.filter(active=True))
+    for client in clients:
+        client.dashboard_label, _, client.dashboard_sort = client_names(client)
+    clients.sort(key=lambda client: (*client.dashboard_sort, client.client_code))
+    drafts = list(ProgressNote.objects.filter(status="draft").select_related("client"))
+    for note in drafts:
+        _, note.dashboard_label, (last, first) = client_names(note.client)
+        note.dashboard_sort = (first, last, note.client.client_code, -note.service_date.toordinal(), note.pk)
+    drafts.sort(key=lambda note: note.dashboard_sort)
     return render(request, "notes/dashboard.html", {
-        "clients": Client.objects.filter(active=True).order_by("client_code"),
-        "drafts": ProgressNote.objects.filter(status="draft")[:10],
+        "clients": clients,
+        "drafts": drafts,
     })
 
 

@@ -2,27 +2,33 @@
 {% block content %}
 <section class="hero">
   <div><p class="eyebrow">Progress-note workspace</p><h1>Good documentation,<br>without the drag.</h1></div>
-  <a class="button primary" href="{% url 'note_new' %}">New SOAP note</a>
+  <a class="button primary" href="{% url 'note_new' %}">New note</a>
 </section>
 <section class="grid two">
   <article class="card">
     <div class="section-heading"><h2>Start with a client</h2><a href="{% url 'client_new' %}">Add client</a></div>
     {% if clients %}
-      <div class="client-grid">
+      <form method="get" action="{% url 'note_new' %}" class="stack">
+      <div class="field"><label for="dashboard-client">Client — last name, first name</label>
+      <select id="dashboard-client" name="client" required><option value="">Choose a client…</option>
       {% for client in clients %}
-        <a class="client-chip" href="{% url 'note_new' %}?client={{ client.pk }}"><strong>{{ client.record_name|default:client.preferred_name|default:"Unnamed client" }}</strong><span>{{ client.client_code }}{% if client.preferred_name and client.preferred_name != client.record_name %} · {{ client.preferred_name }}{% endif %}</span></a>
+        <option value="{{ client.pk }}">{{ client.dashboard_label }} — {{ client.client_code }}</option>
       {% endfor %}
-      </div>
+      </select></div><button class="button primary" type="submit">Start note</button>
+      </form>
     {% else %}<p class="empty">Add a client profile to begin a note.</p>{% endif %}
   </article>
   <article class="card">
     <div class="section-heading"><h2>Draft notes</h2></div>
     {% if drafts %}
-      <ul class="record-list">
+      <form method="get" action="{% url 'dashboard' %}" class="stack">
+      <div class="field"><label for="dashboard-draft">Draft — first name, last name ({{ drafts|length }})</label>
+      <select id="dashboard-draft" name="draft" required><option value="">Choose a draft…</option>
       {% for note in drafts %}
-        <li><a href="{% url 'note_preview' note.pk %}"><strong>{{ note.client.client_code }}</strong><span>{{ note.service_date }} · {{ note.get_service_type_display }}</span></a></li>
+        <option value="{{ note.pk }}">{{ note.dashboard_label }} — {{ note.service_date|date:"M j, Y" }} {{ note.start_time|time:"g:i A" }} · {{ note.client.client_code }} · #{{ note.pk }}</option>
       {% endfor %}
-      </ul>
+      </select></div><button class="button primary" type="submit">Open draft</button>
+      </form>
     {% else %}<p class="empty">No unfinished notes.</p>{% endif %}
   </article>
 </section>
