@@ -1,14 +1,17 @@
-FROM python:3.13-slim
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+FROM node:22-slim
 
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+
+COPY package.json package-lock.json* ./
+RUN npm install
+
 COPY . .
-RUN chmod +x /app/entrypoint.sh
+RUN npm run build && mkdir -p /app/data
 
-EXPOSE 8000
-ENTRYPOINT ["/app/entrypoint.sh"]
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV DATABASE_PATH=/app/data/sessionscribe.sqlite3
 
+EXPOSE 3000
+
+CMD ["node", "server.ts"]

@@ -1,0 +1,6 @@
+{
+  "name": "SessionScribe",
+  "description": "A privacy-focused, LAN-first clinical documentation tool for therapists and clinicians to create, manage, print, and securely archive SOAP and structured session notes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
